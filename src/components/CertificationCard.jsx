@@ -1,39 +1,78 @@
 import React from 'react';
-import { FileCode, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { BookOpen, ArrowRight, Clock, FileCheck2, Award } from 'lucide-react';
 import Button from './Button';
 
 const CertificationCard = ({ cert }) => {
   return (
-    <div style={styles.card} className="cert-card">
-      <div style={styles.header}>
-        <div style={styles.iconWrapper}>
-          <FileCode size={32} color="#fff" />
+    <div style={styles.card}>
+      <div style={styles.cardTop}>
+        <div style={styles.topRow}>
+          <span style={styles.codeBadge}>{cert.code}</span>
+          <span style={styles.liveBadge}>● {cert.status || 'LIVE'}</span>
         </div>
-        <span style={styles.code}>{cert.code}</span>
-      </div>
-      
-      <div style={styles.body}>
-        <span style={styles.category}>{cert.category}</span>
+        <div style={styles.categoryLine}>
+          {cert.category} • {cert.level}
+        </div>
         <h3 style={styles.title}>{cert.title}</h3>
+      </div>
+
+      <div style={styles.body}>
         <p style={styles.description}>{cert.description}</p>
-        
-        <div style={styles.metadata}>
-          <div style={styles.metaItem}>
-            <span style={styles.metaLabel}>Questions</span>
-            <span style={styles.metaValue}>{cert.questionCount}</span>
+
+        <div style={styles.specsGrid}>
+          <div style={styles.specBox}>
+            <span style={styles.specLabel}>Questions</span>
+            <span style={styles.specValue}>{cert.questionCount} MCQs</span>
           </div>
-          <div style={styles.metaItem}>
-            <span style={styles.metaLabel}>Pass Mark</span>
-            <span style={styles.metaValue}>{cert.passMark}%</span>
+          <div style={styles.specBox}>
+            <span style={styles.specLabel}>Duration</span>
+            <span style={styles.specValue}>
+              <Clock size={14} style={{ verticalAlign: '-2px', marginRight: '4px' }} />
+              {cert.durationMinutes} Mins
+            </span>
+          </div>
+          <div style={styles.specBox}>
+            <span style={styles.specLabel}>Qualifying</span>
+            <span style={styles.specValue}>
+              <Award size={14} style={{ verticalAlign: '-2px', marginRight: '4px' }} />
+              {cert.passMark}%
+            </span>
+          </div>
+          <div style={styles.specBox}>
+            <span style={styles.specLabel}>Marking</span>
+            <span style={styles.specValue}>
+              <FileCheck2 size={14} style={{ verticalAlign: '-2px', marginRight: '4px' }} />
+              +1 / 0
+            </span>
           </div>
         </div>
+
+        {cert.sections && (
+          <div style={styles.sectionsWrap}>
+            <div style={styles.sectionsHeading}>Exam Paper Sections</div>
+            <div style={styles.sectionTags}>
+              {cert.sections.map((sec) => (
+                <span key={sec.id} style={styles.sectionTag}>
+                  {sec.name} ({sec.questionCount})
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div style={styles.footer}>
-        <Link to={cert.path} style={{ width: '100%' }}>
+        {cert.coursePath && (
+          <Link to={cert.coursePath} style={{ flex: 1 }}>
+            <Button variant="secondary" fullWidth>
+              <BookOpen size={16} /> Syllabus &amp; Notes
+            </Button>
+          </Link>
+        )}
+        <Link to={cert.path} style={{ flex: 1 }}>
           <Button variant="primary" fullWidth>
-            Take Assessment <ArrowRight size={18} style={{ marginLeft: '8px' }} />
+            Start CBT Exam <ArrowRight size={16} />
           </Button>
         </Link>
       </div>
@@ -43,97 +82,130 @@ const CertificationCard = ({ cert }) => {
 
 const styles = {
   card: {
-    background: 'var(--bg-card)',
-    borderRadius: '16px',
-    border: '1px solid var(--border-subtle)',
+    background: 'var(--bg-surface)',
+    border: '1px solid var(--border-strong)',
+    borderRadius: '10px',
+    boxShadow: 'var(--shadow-sm)',
+    display: 'flex',
+    flexDirection: 'column',
     overflow: 'hidden',
-    display: 'flex',
-    flexDirection: 'column',
-    transition: 'transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease',
-    position: 'relative',
-    height: '100%',
   },
-  header: {
-    height: '140px',
-    background: 'linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(236, 72, 153, 0.1))',
-    position: 'relative',
+  cardTop: {
+    background: 'linear-gradient(135deg, #0f2d59 0%, #173f7a 100%)',
+    color: '#ffffff',
+    padding: '1.35rem 1.5rem',
+    borderBottom: '3px solid var(--gov-saffron)',
+  },
+  topRow: {
     display: 'flex',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    justifyContent: 'center',
-    borderBottom: '1px solid var(--border-subtle)',
-  },
-  iconWrapper: {
-    background: 'rgba(255,255,255,0.1)',
-    backdropFilter: 'blur(10px)',
-    borderRadius: '16px',
-    padding: '1.2rem',
-    border: '1px solid rgba(255,255,255,0.2)',
-    boxShadow: '0 0 20px rgba(34, 211, 238, 0.3)',
-  },
-  code: {
-    position: 'absolute',
-    top: '1rem',
-    right: '1rem',
-    background: 'rgba(0,0,0,0.5)',
-    padding: '0.25rem 0.75rem',
-    borderRadius: '20px',
-    fontSize: '0.75rem',
-    fontWeight: '600',
-    color: 'var(--text-muted)',
-    border: '1px solid var(--border-subtle)',
-  },
-  body: {
-    padding: '1.5rem',
-    flex: 1,
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  category: {
-    fontSize: '0.75rem',
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: '0.05em',
-    color: 'var(--accent-cyan)',
     marginBottom: '0.75rem',
+  },
+  codeBadge: {
+    fontFamily: "'JetBrains Mono', monospace",
+    fontSize: '0.78rem',
+    fontWeight: '700',
+    background: 'rgba(255,255,255,0.14)',
+    border: '1px solid rgba(255,255,255,0.28)',
+    padding: '0.2rem 0.6rem',
+    borderRadius: '4px',
+    letterSpacing: '0.04em',
+  },
+  liveBadge: {
+    fontSize: '0.72rem',
+    fontWeight: '700',
+    background: '#16a34a',
+    color: '#ffffff',
+    padding: '0.18rem 0.55rem',
+    borderRadius: '999px',
+    letterSpacing: '0.04em',
+  },
+  categoryLine: {
+    fontSize: '0.78rem',
+    color: '#bfdbfe',
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+    marginBottom: '0.35rem',
   },
   title: {
     fontSize: '1.25rem',
     fontWeight: '700',
-    color: 'var(--text-main)',
-    marginBottom: '0.75rem',
     lineHeight: 1.3,
   },
-  description: {
-    fontSize: '0.9rem',
-    color: 'var(--text-muted)',
-    marginBottom: '1.5rem',
-    flex: 1,
-  },
-  metadata: {
-    display: 'flex',
-    gap: '1.5rem',
-    paddingTop: '1.5rem',
-    borderTop: '1px solid var(--border-subtle)',
-  },
-  metaItem: {
+  body: {
+    padding: '1.35rem 1.5rem',
     display: 'flex',
     flexDirection: 'column',
-    gap: '0.25rem',
+    gap: '1.15rem',
+    flex: 1,
   },
-  metaLabel: {
-    fontSize: '0.75rem',
-    color: 'var(--text-muted)',
+  description: {
+    fontSize: '0.92rem',
+    color: 'var(--ink-secondary)',
+    lineHeight: 1.6,
+  },
+  specsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, 1fr)',
+    gap: '0.75rem',
+  },
+  specBox: {
+    background: 'var(--bg-subtle)',
+    border: '1px solid var(--border-light)',
+    borderRadius: '6px',
+    padding: '0.6rem 0.8rem',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.15rem',
+  },
+  specLabel: {
+    fontSize: '0.7rem',
+    fontWeight: '700',
     textTransform: 'uppercase',
+    color: 'var(--ink-muted)',
+    letterSpacing: '0.04em',
   },
-  metaValue: {
-    fontSize: '1rem',
+  specValue: {
+    fontSize: '0.92rem',
+    fontWeight: '700',
+    color: 'var(--ink-primary)',
+  },
+  sectionsWrap: {
+    borderTop: '1px solid var(--border-light)',
+    paddingTop: '0.95rem',
+  },
+  sectionsHeading: {
+    fontSize: '0.76rem',
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    color: 'var(--ink-muted)',
+    letterSpacing: '0.04em',
+    marginBottom: '0.5rem',
+  },
+  sectionTags: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '0.45rem',
+  },
+  sectionTag: {
+    fontSize: '0.78rem',
     fontWeight: '600',
-    color: 'var(--text-main)',
+    background: 'var(--gov-blue-soft)',
+    color: 'var(--gov-navy)',
+    border: '1px solid #bfdbfe',
+    padding: '0.25rem 0.6rem',
+    borderRadius: '4px',
   },
   footer: {
-    padding: '1.5rem',
-    paddingTop: 0,
-  }
+    padding: '1rem 1.5rem 1.35rem',
+    borderTop: '1px solid var(--border-light)',
+    background: 'var(--bg-subtle)',
+    display: 'flex',
+    gap: '0.75rem',
+    flexWrap: 'wrap',
+  },
 };
 
 export default CertificationCard;

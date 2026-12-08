@@ -1,8 +1,7 @@
-// Keys
 const KEYS = {
-  CREDENTIAL: "merit_mark_credential",
-  ASSESSMENT_RESULT: "merit_mark_assessment_result",
-  ASSESSMENT_STATE: "merit_mark_assessment_state"
+  CREDENTIAL: 'merit_mark_credential',
+  ASSESSMENT_RESULT: 'merit_mark_assessment_result',
+  ASSESSMENT_STATE: 'merit_mark_assessment_state',
 };
 
 export const saveCredential = (credential) => {

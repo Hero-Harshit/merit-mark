@@ -1,87 +1,191 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BadgeCheck } from 'lucide-react';
+import { ShieldCheck, Menu, X, FileText, BookOpen, Home } from 'lucide-react';
 
 const Navbar = () => {
   const location = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  const isCertificatePage = location.pathname.startsWith('/certificate');
+  const hideShell =
+    location.pathname.startsWith('/certificate') ||
+    location.pathname.startsWith('/assessment');
 
-  if (isCertificatePage) return null; // Hide navbar on actual certificate for printing
+  if (hideShell) return null;
+
+  const isActive = (path) => location.pathname === path;
+
+  const navItems = [
+    { to: '/', label: 'Portal Home', icon: Home },
+    { to: '/certifications', label: 'Examination Directory', icon: FileText },
+    { to: '/course/html', label: 'HTML5 Course & Syllabus', icon: BookOpen },
+  ];
 
   return (
-    <header style={styles.header}>
-      <div style={styles.container}>
-        <Link to="/" style={styles.logo}>
-          <div style={styles.iconContainer}>
-            <BadgeCheck size={24} color="var(--accent-cyan)" />
-          </div>
-          <span style={styles.logoText}>Merit Mark</span>
-        </Link>
+    <header style={styles.wrapper} className="no-print">
+      {/* Top Institutional Utility Bar */}
+      <div style={styles.topStrip}>
+        <div className="portal-container" style={styles.topStripInner}>
+          <span style={styles.topStripText}>
+            MERIT MARK EXAMINATION BOARD (MMEB) • NATIONAL COMPUTER-BASED TESTING (CBT) PORTAL
+          </span>
+          <span style={styles.topStripBadge}>SESSION 2026–27 • MOCK PORTAL</span>
+        </div>
+      </div>
 
-        {/* Desktop Nav */}
-        <nav style={styles.desktopNav}>
-          <Link to="/certifications" style={styles.navLink}>Certifications</Link>
-          <a href="/#how-it-works" style={styles.navLink}>How It Works</a>
-          <Link to="/verify" style={styles.navLink}>Verify Certificate</Link>
-        </nav>
+      {/* Main Header */}
+      <div style={styles.mainHeader}>
+        <div className="portal-container" style={styles.headerInner}>
+          <Link to="/" style={styles.brand} onClick={() => setMobileOpen(false)}>
+            <div style={styles.emblem}>
+              <ShieldCheck size={26} color="#ffffff" />
+            </div>
+            <div>
+              <div style={styles.brandTitle}>MERIT MARK</div>
+              <div style={styles.brandSub}>National Technical &amp; Skill Assessment Board</div>
+            </div>
+          </Link>
 
+          <button
+            type="button"
+            className="portal-mobile-toggle"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label="Toggle navigation menu"
+          >
+            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+
+          <nav className={`portal-nav-links ${mobileOpen ? 'open' : ''}`}>
+            {navItems.map(({ to, label, icon: Icon }) => {
+              const active = isActive(to);
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  onClick={() => setMobileOpen(false)}
+                  style={{
+                    ...styles.navLink,
+                    ...(active ? styles.navLinkActive : {}),
+                  }}
+                >
+                  <Icon size={16} />
+                  <span>{label}</span>
+                </Link>
+              );
+            })}
+            <Link
+              to="/assessment/html"
+              onClick={() => setMobileOpen(false)}
+              style={styles.ctaLink}
+            >
+              Launch HTML5 CBT
+            </Link>
+          </nav>
+        </div>
       </div>
     </header>
   );
 };
 
 const styles = {
-  header: {
+  wrapper: {
     position: 'sticky',
     top: 0,
     zIndex: 50,
-    background: 'var(--glass-bg)',
-    backdropFilter: 'blur(12px)',
-    borderBottom: '1px solid var(--border-subtle)',
+    boxShadow: 'var(--shadow-sm)',
   },
-  container: {
-    maxWidth: '1200px',
-    margin: '0 auto',
-    padding: '1rem 1.5rem',
+  topStrip: {
+    background: 'var(--gov-navy-dark)',
+    color: '#cbd5e1',
+    fontSize: '0.72rem',
+    fontWeight: '600',
+    letterSpacing: '0.04em',
+    padding: '0.4rem 0',
+    borderBottom: '2px solid var(--gov-saffron)',
+  },
+  topStripInner: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: '1rem',
+    flexWrap: 'wrap',
   },
-  logo: {
+  topStripText: {
+    color: '#e2e8f0',
+  },
+  topStripBadge: {
+    background: 'rgba(217, 119, 6, 0.2)',
+    color: '#fcd34d',
+    border: '1px solid rgba(252, 211, 77, 0.35)',
+    padding: '0.12rem 0.55rem',
+    borderRadius: '4px',
+    fontSize: '0.68rem',
+  },
+  mainHeader: {
+    background: 'var(--bg-surface)',
+    borderBottom: '1px solid var(--border-strong)',
+    position: 'relative',
+  },
+  headerInner: {
     display: 'flex',
     alignItems: 'center',
-    gap: '0.75rem',
+    justifyContent: 'space-between',
+    padding: '0.85rem 1.25rem',
+    gap: '1rem',
   },
-  iconContainer: {
-    background: 'rgba(34, 211, 238, 0.1)',
-    padding: '0.5rem',
-    borderRadius: '8px',
+  brand: {
     display: 'flex',
+    alignItems: 'center',
+    gap: '0.85rem',
   },
-  logoText: {
-    fontSize: '1.25rem',
-    fontWeight: '700',
-    color: 'var(--text-main)',
-    letterSpacing: '-0.02em',
+  emblem: {
+    width: '44px',
+    height: '44px',
+    borderRadius: '8px',
+    background: 'var(--gov-navy)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: 'inset 0 0 0 2px rgba(217, 119, 6, 0.65)',
+    flexShrink: 0,
   },
-  desktopNav: {
-    display: 'none',
-    '@media (min-width: 768px)': {
-      display: 'flex',
-    },
-    gap: '2rem',
+  brandTitle: {
+    fontSize: '1.2rem',
+    fontWeight: '800',
+    color: 'var(--gov-navy)',
+    letterSpacing: '0.04em',
+    lineHeight: 1.15,
+  },
+  brandSub: {
+    fontSize: '0.75rem',
+    color: 'var(--ink-muted)',
+    fontWeight: '500',
   },
   navLink: {
-    color: 'var(--text-muted)',
-    fontSize: '0.9rem',
-    fontWeight: '500',
-    transition: 'color 0.2s',
-  }
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '0.4rem',
+    padding: '0.5rem 0.85rem',
+    borderRadius: '6px',
+    fontSize: '0.88rem',
+    fontWeight: '600',
+    color: 'var(--ink-secondary)',
+    transition: 'background 0.15s, color 0.15s',
+  },
+  navLinkActive: {
+    background: 'var(--gov-blue-soft)',
+    color: 'var(--gov-blue)',
+  },
+  ctaLink: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    padding: '0.5rem 1rem',
+    borderRadius: '6px',
+    fontSize: '0.86rem',
+    fontWeight: '700',
+    background: 'var(--gov-navy)',
+    color: '#ffffff',
+    marginLeft: '0.25rem',
+  },
 };
-
-// Adding simple inline media queries using a wrapper would be complex in pure inline styles,
-// so we'll just handle desktop nav visibility with standard CSS classes in index.css if needed, 
-// or let flex handle it. Since we are using inline styles for quick dev, let's fix the media query limitation.
 
 export default Navbar;

@@ -1,372 +1,67 @@
-export const htmlQuestions = [
-  {
-    id: 1,
-    question: "What does HTML stand for?",
-    options: [
-      "Hyper Text Preprocessor",
-      "Hyper Text Markup Language",
-      "Hyper Text Multiple Language",
-      "Hyper Tool Multi Language"
-    ],
-    correctAnswer: "Hyper Text Markup Language"
-  },
-  {
-    id: 2,
-    question: "Which HTML element is used to define the title of a document?",
-    options: ["<title>", "<head>", "<meta>", "<header>"],
-    correctAnswer: "<title>"
-  },
-  {
-    id: 3,
-    question: "Which element is used to display an image in HTML?",
-    options: ["<image>", "<picture>", "<img>", "<src>"],
-    correctAnswer: "<img>"
-  },
-  {
-    id: 4,
-    question: "What is the correct HTML element for the largest heading?",
-    options: ["<h1>", "<heading>", "<h6>", "<head>"],
-    correctAnswer: "<h1>"
-  },
-  {
-    id: 5,
-    question: "Which HTML element is used to define a paragraph?",
-    options: ["<p>", "<para>", "<paragraph>", "<pg>"],
-    correctAnswer: "<p>"
-  },
-  {
-    id: 6,
-    question: "What is the correct HTML element for inserting a line break?",
-    options: ["<lb>", "<br>", "<break>", "<tr>"],
-    correctAnswer: "<br>"
-  },
-  {
-    id: 7,
-    question: "Which of these is the correct HTML for creating a hyperlink?",
-    options: [
-      "<a url='http://www.example.com'>example</a>",
-      "<a>http://www.example.com</a>",
-      "<a href='http://www.example.com'>example</a>",
-      "<link href='http://www.example.com'>example</link>"
-    ],
-    correctAnswer: "<a href='http://www.example.com'>example</a>"
-  },
-  {
-    id: 8,
-    question: "Which HTML attribute specifies an alternate text for an image?",
-    options: ["alt", "title", "src", "longdesc"],
-    correctAnswer: "alt"
-  },
-  {
-    id: 9,
-    question: "Which element is used to make text bold?",
-    options: ["<b>", "<important>", "<strong>", "Both <b> and <strong>"],
-    correctAnswer: "Both <b> and <strong>"
-  },
-  {
-    id: 10,
-    question: "Which element is used to make text italic?",
-    options: ["<italic>", "<i>", "<em>", "Both <i> and <em>"],
-    correctAnswer: "Both <i> and <em>"
-  },
-  {
-    id: 11,
-    question: "What is the correct HTML for making a checkbox?",
-    options: [
-      "<input type='check'>",
-      "<input type='checkbox'>",
-      "<checkbox>",
-      "<check>"
-    ],
-    correctAnswer: "<input type='checkbox'>"
-  },
-  {
-    id: 12,
-    question: "What is the correct HTML for making a drop-down list?",
-    options: [
-      "<input type='list'>",
-      "<list>",
-      "<select>",
-      "<dropdown>"
-    ],
-    correctAnswer: "<select>"
-  },
-  {
-    id: 13,
-    question: "Which HTML element is used to specify a footer for a document or section?",
-    options: ["<bottom>", "<footer>", "<section>", "<aside>"],
-    correctAnswer: "<footer>"
-  },
-  {
-    id: 14,
-    question: "Which character is used to indicate an end tag in HTML?",
-    options: ["*", "<", "^", "/"],
-    correctAnswer: "/"
-  },
-  {
-    id: 15,
-    question: "How can you open a link in a new tab/browser window?",
-    options: [
-      "<a href='url' target='new'>",
-      "<a href='url' target='_blank'>",
-      "<a href='url' new>",
-      "<a href='url' target='_window'>"
-    ],
-    correctAnswer: "<a href='url' target='_blank'>"
-  },
-  {
-    id: 16,
-    question: "Which HTML element is used to define important text?",
-    options: ["<important>", "<strong>", "<b>", "<i>"],
-    correctAnswer: "<strong>"
-  },
-  {
-    id: 17,
-    question: "Which HTML element is used to define emphasized text?",
-    options: ["<i>", "<italic>", "<em>", "<strong>"],
-    correctAnswer: "<em>"
-  },
-  {
-    id: 18,
-    question: "What is the correct HTML for creating an unordered list?",
-    options: ["<ol>", "<ul>", "<li>", "<list>"],
-    correctAnswer: "<ul>"
-  },
-  {
-    id: 19,
-    question: "What is the correct HTML for creating a numbered list?",
-    options: ["<ol>", "<ul>", "<dl>", "<list>"],
-    correctAnswer: "<ol>"
-  },
-  {
-    id: 20,
-    question: "Which HTML attribute specifies an inline style?",
-    options: ["class", "style", "styles", "font"],
-    correctAnswer: "style"
-  },
-  {
-    id: 21,
-    question: "How do you add a comment in HTML?",
-    options: [
-      "// This is a comment",
-      "<!-- This is a comment -->",
-      "' This is a comment",
-      "/* This is a comment */"
-    ],
-    correctAnswer: "<!-- This is a comment -->"
-  },
-  {
-    id: 22,
-    question: "Which doctype is correct for HTML5?",
-    options: [
-      "<!DOCTYPE HTML PUBLIC '-//W3C//DTD HTML 5.0//EN'>",
-      "<!DOCTYPE html>",
-      "<!DOCTYPE html5>",
-      "<doctype html>"
-    ],
-    correctAnswer: "<!DOCTYPE html>"
-  },
-  {
-    id: 23,
-    question: "Which HTML element is used to specify a header for a document or section?",
-    options: ["<top>", "<head>", "<header>", "<section>"],
-    correctAnswer: "<header>"
-  },
-  {
-    id: 24,
-    question: "What is the correct HTML for adding a background color?",
-    options: [
-      "<body bg='yellow'>",
-      "<body style='background-color:yellow;'>",
-      "<background>yellow</background>",
-      "<body color='yellow'>"
-    ],
-    correctAnswer: "<body style='background-color:yellow;'>"
-  },
-  {
-    id: 25,
-    question: "Choose the correct HTML element to define important text",
-    options: ["<b>", "<strong>", "<i>", "<important>"],
-    correctAnswer: "<strong>"
-  },
-  {
-    id: 26,
-    question: "Which HTML element defines navigation links?",
-    options: ["<navigate>", "<nav>", "<navigation>", "<menu>"],
-    correctAnswer: "<nav>"
-  },
-  {
-    id: 27,
-    question: "What does the <canvas> element do in HTML?",
-    options: [
-      "Draws graphics, on the fly, via scripting",
-      "Displays database records",
-      "Creates a draggable container",
-      "Provides hardware acceleration for video"
-    ],
-    correctAnswer: "Draws graphics, on the fly, via scripting"
-  },
-  {
-    id: 28,
-    question: "In HTML, which attribute is used to specify that an input field must be filled out?",
-    options: ["validate", "required", "placeholder", "formvalidate"],
-    correctAnswer: "required"
-  },
-  {
-    id: 29,
-    question: "Which element is used to define a container for an external application or interactive content (a plug-in)?",
-    options: ["<embed>", "<object>", "<iframe>", "<applet>"],
-    correctAnswer: "<embed>"
-  },
-  {
-    id: 30,
-    question: "Which input type defines a slider control?",
-    options: ["range", "slider", "controls", "search"],
-    correctAnswer: "range"
-  },
-  {
-    id: 31,
-    question: "Which HTML element is used to display a scalar measurement within a known range?",
-    options: ["<gauge>", "<measure>", "<meter>", "<range>"],
-    correctAnswer: "<meter>"
-  },
-  {
-    id: 32,
-    question: "What is the correct HTML element for playing video files?",
-    options: ["<media>", "<video>", "<movie>", "<embed>"],
-    correctAnswer: "<video>"
-  },
-  {
-    id: 33,
-    question: "What is the correct HTML element for playing audio files?",
-    options: ["<sound>", "<audio>", "<mp3>", "<music>"],
-    correctAnswer: "<audio>"
-  },
-  {
-    id: 34,
-    question: "Which attribute specifies where to send the form-data when a form is submitted?",
-    options: ["method", "action", "enctype", "target"],
-    correctAnswer: "action"
-  },
-  {
-    id: 35,
-    question: "What does the <iframe> element do?",
-    options: [
-      "Displays a web page within a web page",
-      "Creates a framed border around content",
-      "Defines a section that cannot be scrolled",
-      "Embeds an image"
-    ],
-    correctAnswer: "Displays a web page within a web page"
-  },
-  {
-    id: 36,
-    question: "Which element is used to group related elements in a form?",
-    options: ["<group>", "<fieldset>", "<section>", "<formgroup>"],
-    correctAnswer: "<fieldset>"
-  },
-  {
-    id: 37,
-    question: "What does the 'id' attribute do?",
-    options: [
-      "Specifies a unique id for an HTML element",
-      "Specifies a class name",
-      "Identifies the document type",
-      "Specifies an inline style"
-    ],
-    correctAnswer: "Specifies a unique id for an HTML element"
-  },
-  {
-    id: 38,
-    question: "Which element is used to define a definition list?",
-    options: ["<dl>", "<list>", "<ul>", "<dir>"],
-    correctAnswer: "<dl>"
-  },
-  {
-    id: 39,
-    question: "Which element is used to define a thematic break in an HTML page?",
-    options: ["<break>", "<tr>", "<hr>", "<br>"],
-    correctAnswer: "<hr>"
-  },
-  {
-    id: 40,
-    question: "In HTML5, which element is used to define an article?",
-    options: ["<article>", "<post>", "<entry>", "<section>"],
-    correctAnswer: "<article>"
-  },
-  {
-    id: 41,
-    question: "Which of the following is NOT an HTML5 semantic element?",
-    options: ["<header>", "<footer>", "<main>", "<div>"],
-    correctAnswer: "<div>"
-  },
-  {
-    id: 42,
-    question: "Which element is used to define text that is no longer correct?",
-    options: ["<s>", "<del>", "<strike>", "Both <s> and <strike>"],
-    correctAnswer: "<s>"
-  },
-  {
-    id: 43,
-    question: "How do you specify a default value for an input element?",
-    options: ["Using the 'value' attribute", "Using the 'placeholder' attribute", "Using the 'default' attribute", "Using the 'name' attribute"],
-    correctAnswer: "Using the 'value' attribute"
-  },
-  {
-    id: 44,
-    question: "Which attribute is used to provide a hint to the user of what can be entered in the field?",
-    options: ["value", "placeholder", "hint", "help"],
-    correctAnswer: "placeholder"
-  },
-  {
-    id: 45,
-    question: "What is the purpose of the <label> element?",
-    options: [
-      "It adds a border to an input element",
-      "It binds a text label to an input element for better accessibility",
-      "It creates a new input field",
-      "It makes the text larger"
-    ],
-    correctAnswer: "It binds a text label to an input element for better accessibility"
-  },
-  {
-    id: 46,
-    question: "Which of these is a valid way to represent an HTML entity for the less-than sign (<)?",
-    options: ["&lt;", "&less;", "&lts;", "<"],
-    correctAnswer: "&lt;"
-  },
-  {
-    id: 47,
-    question: "What is the difference between a block-level element and an inline element?",
-    options: [
-      "Block-level elements start on a new line and take up full width, inline elements do not",
-      "Inline elements start on a new line, block-level elements do not",
-      "Block-level elements are only for text, inline elements are for images",
-      "There is no difference"
-    ],
-    correctAnswer: "Block-level elements start on a new line and take up full width, inline elements do not"
-  },
-  {
-    id: 48,
-    question: "Which element is used to specify meta-information about the HTML document?",
-    options: ["<meta>", "<head>", "<info>", "<data>"],
-    correctAnswer: "<meta>"
-  },
-  {
-    id: 49,
-    question: "What does the 'target' attribute do in an anchor (<a>) tag?",
-    options: [
-      "Specifies the URL",
-      "Specifies where to open the linked document",
-      "Provides alternative text",
-      "Specifies the language of the linked document"
-    ],
-    correctAnswer: "Specifies where to open the linked document"
-  },
-  {
-    id: 50,
-    question: "Which HTML5 attribute can be used to make an element draggable?",
-    options: ["draggable", "moveable", "drag", "drag-and-drop"],
-    correctAnswer: "draggable"
-  }
+// Dummy question bank for HTML5 Fundamentals (MM-HTML-101)
+// Organized into 3 CBT sections (10 dummy questions per section)
+
+export const htmlSections = [
+  { id: 'SEC-A', label: 'Section A: Document & Semantics', shortLabel: 'Sec A: Semantics' },
+  { id: 'SEC-B', label: 'Section B: Forms & Multimedia', shortLabel: 'Sec B: Forms & Media' },
+  { id: 'SEC-C', label: 'Section C: Tables, Links & Accessibility', shortLabel: 'Sec C: Tables & A11y' },
 ];
+
+const dummyQuestionSpecs = [
+  // Section A (1-10)
+  { sectionId: 'SEC-A', topic: 'HTML5 Doctype', prompt: '[Dummy Q1] Sample question testing HTML5 <!DOCTYPE html> declaration purpose.' },
+  { sectionId: 'SEC-A', topic: 'Head Metadata', prompt: '[Dummy Q2] Sample question on <meta charset="UTF-8"> and viewport configuration.' },
+  { sectionId: 'SEC-A', topic: 'Title Element', prompt: '[Dummy Q3] Sample question on defining the browser tab title via <title>.' },
+  { sectionId: 'SEC-A', topic: 'Semantic Header', prompt: '[Dummy Q4] Sample question on structuring page introductions using <header>.' },
+  { sectionId: 'SEC-A', topic: 'Main Landmark', prompt: '[Dummy Q5] Sample question on placing primary unique content inside <main>.' },
+  { sectionId: 'SEC-A', topic: 'Navigation Block', prompt: '[Dummy Q6] Sample question on grouping primary site links inside <nav>.' },
+  { sectionId: 'SEC-A', topic: 'Article vs Section', prompt: '[Dummy Q7] Sample question distinguishing standalone <article> from <section>.' },
+  { sectionId: 'SEC-A', topic: 'Heading Hierarchy', prompt: '[Dummy Q8] Sample question on sequential heading levels from <h1> to <h6>.' },
+  { sectionId: 'SEC-A', topic: 'Semantic Text', prompt: '[Dummy Q9] Sample question on using <strong> and <em> for semantic importance.' },
+  { sectionId: 'SEC-A', topic: 'Document Footer', prompt: '[Dummy Q10] Sample question on authoring copyright and metadata inside <footer>.' },
+
+  // Section B (11-20)
+  { sectionId: 'SEC-B', topic: 'Form Attributes', prompt: '[Dummy Q11] Sample question on <form> action and method (GET vs POST) attributes.' },
+  { sectionId: 'SEC-B', topic: 'Input Types', prompt: '[Dummy Q12] Sample question on HTML5 input types such as email, number, and date.' },
+  { sectionId: 'SEC-B', topic: 'Label Binding', prompt: '[Dummy Q13] Sample question on pairing <label for="..."> with form control IDs.' },
+  { sectionId: 'SEC-B', topic: 'Native Validation', prompt: '[Dummy Q14] Sample question on required, pattern, and minlength validation rules.' },
+  { sectionId: 'SEC-B', topic: 'Select & Option', prompt: '[Dummy Q15] Sample question on dropdown menus using <select> and <optgroup>.' },
+  { sectionId: 'SEC-B', topic: 'Fieldset & Legend', prompt: '[Dummy Q16] Sample question on grouping related form inputs with <fieldset>.' },
+  { sectionId: 'SEC-B', topic: 'Image Attributes', prompt: '[Dummy Q17] Sample question on <img> src, alt, width, and loading="lazy".' },
+  { sectionId: 'SEC-B', topic: 'Picture Element', prompt: '[Dummy Q18] Sample question on responsive art direction with <picture> and srcset.' },
+  { sectionId: 'SEC-B', topic: 'Video Embedding', prompt: '[Dummy Q19] Sample question on <video controls> and nested <source> fallbacks.' },
+  { sectionId: 'SEC-B', topic: 'Audio Playback', prompt: '[Dummy Q20] Sample question on embedding audio tracks using <audio> elements.' },
+
+  // Section C (21-30)
+  { sectionId: 'SEC-C', topic: 'Anchor Links', prompt: '[Dummy Q21] Sample question on creating internal and external <a href> links.' },
+  { sectionId: 'SEC-C', topic: 'Link Security', prompt: '[Dummy Q22] Sample question on using rel="noopener noreferrer" with target="_blank".' },
+  { sectionId: 'SEC-C', topic: 'Ordered Lists', prompt: '[Dummy Q23] Sample question on semantic <ol>, <ul>, and description lists <dl>.' },
+  { sectionId: 'SEC-C', topic: 'Table Structure', prompt: '[Dummy Q24] Sample question on organizing tabular data with <thead> and <tbody>.' },
+  { sectionId: 'SEC-C', topic: 'Table Headers', prompt: '[Dummy Q25] Sample question on using <th scope="col"> and <caption> in tables.' },
+  { sectionId: 'SEC-C', topic: 'Cell Spanning', prompt: '[Dummy Q26] Sample question on merging table cells using colspan and rowspan.' },
+  { sectionId: 'SEC-C', topic: 'Alt Text Rules', prompt: '[Dummy Q27] Sample question on writing meaningful vs empty alt="" attributes.' },
+  { sectionId: 'SEC-C', topic: 'ARIA Landmarks', prompt: '[Dummy Q28] Sample question on aria-label and aria-describedby attributes.' },
+  { sectionId: 'SEC-C', topic: 'Keyboard Focus', prompt: '[Dummy Q29] Sample question on native focus order and tabindex behavior.' },
+  { sectionId: 'SEC-C', topic: 'Button vs Link', prompt: '[Dummy Q30] Sample question on choosing <button> for actions vs <a> for navigation.' },
+];
+
+export const htmlQuestions = dummyQuestionSpecs.map((spec, index) => {
+  const num = index + 1;
+  const correctIndex = index % 4; // Vary correct option across A, B, C, D
+  const optionLabels = [
+    `Dummy Option A — ${spec.topic}`,
+    `Dummy Option B — ${spec.topic}`,
+    `Dummy Option C — ${spec.topic}`,
+    `Dummy Option D — ${spec.topic}`,
+  ];
+  optionLabels[correctIndex] = `${optionLabels[correctIndex]} (Correct Sample)`;
+
+  return {
+    id: num,
+    sectionId: spec.sectionId,
+    topic: spec.topic,
+    question: `${spec.prompt} Select the marked dummy option to score +1 mark.`,
+    options: optionLabels,
+    correctAnswer: optionLabels[correctIndex],
+  };
+});

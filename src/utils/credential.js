@@ -1,9 +1,9 @@
 /**
- * Generates a mock credential ID like MM-HTML-8F42K7
- * @param {string} prefix 
+ * Generates a unique credential ID like MM-HTML-8F42K7
+ * @param {string} prefix
  * @returns {string}
  */
-export const generateCredentialId = (prefix = "MM-HTML") => {
+export const generateCredentialId = (prefix = 'MM-HTML') => {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   let randomStr = '';
   for (let i = 0; i < 6; i++) {
@@ -13,8 +13,17 @@ export const generateCredentialId = (prefix = "MM-HTML") => {
 };
 
 /**
+ * Generates a candidate Roll Number like MM26-104829
+ * @returns {string}
+ */
+export const generateRollNumber = () => {
+  const num = Math.floor(100000 + Math.random() * 900000);
+  return `MM26-${num}`;
+};
+
+/**
  * Formats a date nicely
- * @param {Date} date 
+ * @param {Date} date
  * @returns {string}
  */
 export const formatDate = (date = new Date()) => {

@@ -1,179 +1,214 @@
 import React, { useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Filter } from 'lucide-react';
 import CertificationCard from '../components/CertificationCard';
 import { certifications, categories } from '../data/certifications';
 
 const Certifications = () => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState('All Certifications');
+  const [activeCategory, setActiveCategory] = useState('All Examinations');
 
-  const filteredCerts = certifications.filter(cert => {
-    const matchesSearch = cert.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          cert.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = activeCategory === 'All Certifications' || cert.category === activeCategory;
+  const filteredCerts = certifications.filter((cert) => {
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      cert.title.toLowerCase().includes(q) ||
+      cert.code.toLowerCase().includes(q) ||
+      cert.description.toLowerCase().includes(q);
+    const matchesCategory =
+      activeCategory === 'All Examinations' || cert.category === activeCategory;
     return matchesSearch && matchesCategory;
   });
 
   return (
-    <div className="animate-fade-in" style={styles.container}>
-      <div style={styles.sectionHeader}>
-        <h1 style={styles.sectionTitle}>Available Certifications</h1>
-        <p style={styles.sectionSubtitle}>Test your knowledge, prove your understanding, and earn your Merit Mark.</p>
+    <div className="animate-fade-in portal-container" style={styles.container}>
+      {/* Page Banner */}
+      <div style={styles.headerCard}>
+        <div>
+          <div style={styles.kicker}>EXAMINATION DIRECTORY • SESSION 2026–27</div>
+          <h1 style={styles.title}>Notified Examinations &amp; Mock Tests</h1>
+          <p style={styles.subtitle}>
+            Select an active Computer-Based Test (CBT) paper below to review syllabus details or begin the examination.
+          </p>
+        </div>
       </div>
 
-      <div style={styles.explorer}>
-        {/* Search Bar */}
-        <div style={styles.searchContainer}>
-          <Search style={styles.searchIcon} size={20} />
-          <input 
-            type="text" 
-            placeholder="Search certifications..." 
+      {/* Filter & Search Bar */}
+      <div style={styles.filterPanel}>
+        <div style={styles.searchWrap}>
+          <Search size={18} style={styles.searchIcon} />
+          <input
+            type="text"
+            placeholder="Search by paper code (e.g. MM-HTML-101) or subject..."
             style={styles.searchInput}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
 
-        {/* Category Filters */}
-        <div style={styles.categories}>
-          {categories.map(cat => (
-            <button 
-              key={cat} 
-              onClick={() => setActiveCategory(cat)}
-              style={{
-                ...styles.categoryPill, 
-                ...(activeCategory === cat ? styles.categoryPillActive : {})
-              }}
-            >
-              {cat}
-            </button>
+        <div style={styles.categoriesRow}>
+          <span style={styles.filterLabel}>
+            <Filter size={14} /> Subject Filter:
+          </span>
+          {categories.map((cat) => {
+            const active = activeCategory === cat;
+            return (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat)}
+                style={{
+                  ...styles.catBtn,
+                  ...(active ? styles.catBtnActive : {}),
+                }}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div style={styles.resultCount}>
+        Showing <strong>{filteredCerts.length}</strong> notified{' '}
+        {filteredCerts.length === 1 ? 'examination' : 'examinations'}
+      </div>
+
+      {filteredCerts.length > 0 ? (
+        <div style={styles.grid}>
+          {filteredCerts.map((cert) => (
+            <CertificationCard key={cert.id} cert={cert} />
           ))}
         </div>
-
-        {/* Status Line */}
-        <div style={styles.statusLine}>
-          Showing {filteredCerts.length} {filteredCerts.length === 1 ? 'certification' : 'certifications'}
+      ) : (
+        <div style={styles.emptyBox}>
+          <h3 style={styles.emptyTitle}>No Matching Examination Found</h3>
+          <p style={styles.emptyText}>
+            {searchQuery
+              ? 'No examination matches your search query. Try clearing the search box.'
+              : 'Examinations under this subject category will be notified in upcoming sessions.'}
+          </p>
         </div>
-
-        {/* Grid */}
-        {filteredCerts.length > 0 ? (
-          <div style={styles.grid}>
-            {filteredCerts.map(cert => (
-              <CertificationCard key={cert.id} cert={cert} />
-            ))}
-          </div>
-        ) : (
-          <div style={styles.emptyState}>
-            <div style={styles.emptyGlow}></div>
-            <h3>No certifications found</h3>
-            <p>{searchQuery ? "Try a different search term." : "More assessments are coming soon."}</p>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 };
 
 const styles = {
   container: {
-    maxWidth: '1200px',
-    margin: '0 auto',
-    width: '100%',
-    padding: '4rem 1.5rem 6rem',
-  },
-  sectionHeader: {
-    marginBottom: '3rem',
-    textAlign: 'center',
-  },
-  sectionTitle: {
-    fontSize: '2.5rem',
-    fontWeight: '700',
-    marginBottom: '1rem',
-  },
-  sectionSubtitle: {
-    color: 'var(--text-muted)',
-    fontSize: '1.1rem',
-  },
-  explorer: {
+    padding: '2rem 1.25rem 3.5rem',
     display: 'flex',
     flexDirection: 'column',
-    gap: '2rem',
+    gap: '1.5rem',
   },
-  searchContainer: {
+  headerCard: {
+    background: 'var(--bg-surface)',
+    border: '1px solid var(--border-strong)',
+    borderLeft: '5px solid var(--gov-navy)',
+    borderRadius: '8px',
+    padding: '1.5rem 1.75rem',
+    boxShadow: 'var(--shadow-sm)',
+  },
+  kicker: {
+    fontSize: '0.75rem',
+    fontWeight: '700',
+    color: 'var(--gov-blue)',
+    letterSpacing: '0.06em',
+    marginBottom: '0.3rem',
+  },
+  title: {
+    fontSize: '1.75rem',
+    fontWeight: '800',
+    color: 'var(--gov-navy)',
+    marginBottom: '0.35rem',
+  },
+  subtitle: {
+    fontSize: '0.95rem',
+    color: 'var(--ink-secondary)',
+  },
+  filterPanel: {
+    background: 'var(--bg-surface)',
+    border: '1px solid var(--border-strong)',
+    borderRadius: '8px',
+    padding: '1.15rem 1.25rem',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1rem',
+    boxShadow: 'var(--shadow-sm)',
+  },
+  searchWrap: {
     position: 'relative',
-    maxWidth: '600px',
-    margin: '0 auto',
-    width: '100%',
   },
   searchIcon: {
     position: 'absolute',
-    left: '1.2rem',
+    left: '0.95rem',
     top: '50%',
     transform: 'translateY(-50%)',
-    color: 'var(--text-muted)',
+    color: 'var(--ink-muted)',
   },
   searchInput: {
     width: '100%',
-    padding: '1.2rem 1.2rem 1.2rem 3.5rem',
-    background: 'var(--bg-card)',
-    border: '1px solid var(--border-subtle)',
-    borderRadius: '12px',
-    color: 'var(--text-main)',
-    fontSize: '1rem',
+    padding: '0.75rem 1rem 0.75rem 2.65rem',
+    border: '1px solid var(--border-strong)',
+    borderRadius: '6px',
+    fontSize: '0.94rem',
+    color: 'var(--ink-primary)',
+    background: 'var(--bg-subtle)',
     outline: 'none',
-    transition: 'border-color 0.2s, box-shadow 0.2s',
   },
-  categories: {
+  categoriesRow: {
     display: 'flex',
-    gap: '0.75rem',
-    justifyContent: 'center',
+    alignItems: 'center',
     flexWrap: 'wrap',
+    gap: '0.5rem',
   },
-  categoryPill: {
-    padding: '0.5rem 1.25rem',
-    borderRadius: '20px',
-    background: 'transparent',
-    border: '1px solid var(--border-subtle)',
-    color: 'var(--text-muted)',
-    fontSize: '0.9rem',
-    cursor: 'pointer',
-    transition: 'all 0.2s',
+  filterLabel: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '0.35rem',
+    fontSize: '0.82rem',
+    fontWeight: '700',
+    color: 'var(--ink-muted)',
+    marginRight: '0.35rem',
   },
-  categoryPillActive: {
-    background: 'var(--text-main)',
-    color: 'var(--bg-dark)',
-    border: '1px solid var(--text-main)',
+  catBtn: {
+    padding: '0.4rem 0.9rem',
+    borderRadius: '6px',
+    border: '1px solid var(--border-strong)',
+    background: '#ffffff',
+    color: 'var(--ink-secondary)',
+    fontSize: '0.84rem',
+    fontWeight: '600',
   },
-  statusLine: {
-    color: 'var(--text-muted)',
-    fontSize: '0.9rem',
-    textAlign: 'center',
+  catBtnActive: {
+    background: 'var(--gov-navy)',
+    color: '#ffffff',
+    borderColor: 'var(--gov-navy)',
+  },
+  resultCount: {
+    fontSize: '0.88rem',
+    color: 'var(--ink-muted)',
   },
   grid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-    gap: '2rem',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+    gap: '1.25rem',
   },
-  emptyState: {
-    padding: '6rem 2rem',
+  emptyBox: {
+    background: 'var(--bg-surface)',
+    border: '1px dashed var(--border-strong)',
+    borderRadius: '8px',
+    padding: '3rem 1.5rem',
     textAlign: 'center',
-    background: 'var(--bg-card)',
-    borderRadius: '16px',
-    border: '1px dashed var(--border-subtle)',
-    position: 'relative',
-    overflow: 'hidden',
   },
-  emptyGlow: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    transform: 'translate(-50%, -50%)',
-    width: '150px',
-    height: '150px',
-    background: 'var(--accent-pink)',
-    filter: 'blur(100px)',
-    opacity: 0.1,
-  }
+  emptyTitle: {
+    fontSize: '1.15rem',
+    fontWeight: '700',
+    color: 'var(--gov-navy)',
+    marginBottom: '0.4rem',
+  },
+  emptyText: {
+    fontSize: '0.92rem',
+    color: 'var(--ink-muted)',
+  },
 };
 
 export default Certifications;

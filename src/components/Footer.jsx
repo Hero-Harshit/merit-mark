@@ -1,28 +1,34 @@
 import React from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 const Footer = () => {
   const location = useLocation();
-  if (location.pathname.startsWith('/certificate')) return null;
+  const hideShell =
+    location.pathname.startsWith('/certificate') ||
+    location.pathname.startsWith('/assessment');
+
+  if (hideShell) return null;
 
   return (
     <footer style={styles.footer} className="no-print">
-      <div style={styles.container}>
-        {location.pathname !== '/' && (
-          <div style={styles.top}>
-            <div>
-              <h3 style={styles.brand}>Merit Mark</h3>
-              <p style={styles.tagline}>A mark of what you know.</p>
-            </div>
-            <div style={styles.links}>
-              <a href="/certifications" style={styles.link}>Certifications</a>
-              <a href="/verify" style={styles.link}>Verify Certificate</a>
-              <a href="#" style={styles.link}>About Merit Mark</a>
-            </div>
+      <div className="portal-container">
+        <div style={styles.top}>
+          <div>
+            <div style={styles.brand}>MERIT MARK EXAMINATION BOARD</div>
+            <p style={styles.tagline}>
+              Standardized Computer-Based Testing (CBT) &amp; Technical Skill Assessment Portal
+            </p>
           </div>
-        )}
-        <div style={{...styles.bottom, borderTop: location.pathname === '/' ? 'none' : '1px solid var(--border-subtle)'}}>
-          <p>© {new Date().getFullYear()} Merit Mark. All rights reserved.</p>
+          <div style={styles.links}>
+            <Link to="/" style={styles.link}>Portal Home</Link>
+            <Link to="/certifications" style={styles.link}>Exam Directory</Link>
+            <Link to="/course/html" style={styles.link}>HTML5 Syllabus</Link>
+            <Link to="/assessment/html" style={styles.link}>Start CBT Mock Test</Link>
+          </div>
+        </div>
+        <div style={styles.bottom}>
+          <span>© {new Date().getFullYear()} Merit Mark Examination Board. All Rights Reserved.</span>
+          <span>Best viewed in 1280×720 or higher resolution • CBT Mock Environment</span>
         </div>
       </div>
     </footer>
@@ -31,48 +37,51 @@ const Footer = () => {
 
 const styles = {
   footer: {
-    borderTop: '1px solid var(--border-subtle)',
-    padding: '4rem 1.5rem 2rem',
+    background: 'var(--gov-navy-dark)',
+    color: '#cbd5e1',
     marginTop: 'auto',
-  },
-  container: {
-    maxWidth: '1200px',
-    margin: '0 auto',
+    padding: '2.25rem 0 1.5rem',
+    borderTop: '4px solid var(--gov-saffron)',
   },
   top: {
     display: 'flex',
-    flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'flex-start',
     flexWrap: 'wrap',
-    gap: '2rem',
-    marginBottom: '3rem',
+    gap: '1.5rem',
+    paddingBottom: '1.5rem',
+    borderBottom: '1px solid rgba(255, 255, 255, 0.12)',
   },
   brand: {
-    fontSize: '1.5rem',
+    fontSize: '1rem',
     fontWeight: '700',
-    color: 'var(--text-main)',
-    marginBottom: '0.5rem',
+    color: '#ffffff',
+    letterSpacing: '0.04em',
+    marginBottom: '0.35rem',
   },
   tagline: {
-    color: 'var(--text-muted)',
-    fontSize: '0.9rem',
+    fontSize: '0.84rem',
+    color: '#94a3b8',
   },
   links: {
     display: 'flex',
-    gap: '2rem',
+    flexWrap: 'wrap',
+    gap: '1.25rem',
   },
   link: {
-    color: 'var(--text-muted)',
-    fontSize: '0.9rem',
-    transition: 'color 0.2s',
+    fontSize: '0.86rem',
+    color: '#e2e8f0',
+    fontWeight: '500',
   },
   bottom: {
-    borderTop: '1px solid var(--border-subtle)',
-    paddingTop: '2rem',
-    color: 'var(--text-muted)',
-    fontSize: '0.85rem',
-    textAlign: 'center',
-  }
+    paddingTop: '1.1rem',
+    display: 'flex',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: '0.75rem',
+    fontSize: '0.78rem',
+    color: '#94a3b8',
+  },
 };
 
 export default Footer;

@@ -4,12 +4,11 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import Certifications from './pages/Certifications';
+import HtmlCourse from './pages/HtmlCourse';
 import Assessment from './pages/Assessment';
 import Result from './pages/Result';
 import Certificate from './pages/Certificate';
-import Verify from './pages/Verify';
 
-// Scroll to top on route change
 const ScrollToTop = () => {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -27,10 +26,10 @@ const App = () => {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/certifications" element={<Certifications />} />
+          <Route path="/course/html" element={<HtmlCourse />} />
           <Route path="/assessment/html" element={<Assessment />} />
           <Route path="/result" element={<Result />} />
           <Route path="/certificate" element={<Certificate />} />
-          <Route path="/verify" element={<Verify />} />
         </Routes>
       </main>
       <Footer />
