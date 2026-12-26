@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useParams, useNavigate, Navigate, Link } from 'react-router-dom';
 import {
   Clock,
   ChevronLeft,
@@ -7,67 +7,139 @@ import {
   Bookmark,
   RotateCcw,
   CheckCircle2,
-  AlertTriangle,
-  User,
-  ShieldCheck,
   ArrowLeft,
+  LayoutGrid,
+  X,
 } from 'lucide-react';
-import { htmlQuestions, htmlSections } from '../data/htmlQuestions';
-import { certifications } from '../data/certifications';
+import { getSubjectById } from '../data/subjects';
+import { getQuestionsForSubject } from '../data/questions';
+import { evaluateAttempt } from '../utils/grading';
+import {
+  generateRollNumber,
+  formatCompletionDate,
+  formatCompletionTime,
+} from '../utils/credential';
 import {
   saveAssessmentResult,
   saveAssessmentState,
   getAssessmentState,
   clearAssessmentState,
+  clearCredential,
 } from '../utils/storage';
-import { generateRollNumber } from '../utils/credential';
 import Button from '../components/Button';
-
-const EXAM_DURATION_SECONDS = 45 * 60;
+import InlineText from '../components/InlineText';
 
 const formatTimer = (secs) => {
-  const mins = Math.floor(secs / 60);
-  const rem = secs % 60;
+  const safeSecs = Math.max(0, Math.floor(secs));
+  const mins = Math.floor(safeSecs / 60);
+  const rem = safeSecs % 60;
   return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
 };
 
-const Assessment = () => {
-  const navigate = useNavigate();
-  const examMeta = certifications[0];
-  const totalQuestions = htmlQuestions.length;
+const getTierBadgeStyle = (sectionId) => {
+  if (sectionId === 'TIER-3') {
+    return {
+      background: 'rgba(214, 69, 69, 0.14)',
+      color: '#fca5a5',
+      border: '1px solid rgba(248, 113, 113, 0.35)',
+    };
+  }
+  if (sectionId === 'TIER-2') {
+    return {
+      background: 'rgba(212, 178, 95, 0.14)',
+      color: '#ecd084',
+      border: '1px solid rgba(212, 178, 95, 0.35)',
+    };
+  }
+  return {
+    background: 'rgba(82, 184, 114, 0.14)',
+    color: '#7ee2a3',
+    border: '1px solid rgba(82, 184, 114, 0.35)',
+  };
+};
 
-  const saved = getAssessmentState();
+const AssessmentSession = ({ subject, questions }) => {
+  const navigate = useNavigate();
+  const totalQuestions = questions.length;
+  const EXAM_DURATION_SECONDS = (subject.durationMinutes || 30) * 60;
+  const tiers = subject.tiers || [];
+
+  const saved = getAssessmentState(subject.id);
 
   const [hasStarted, setHasStarted] = useState(() => Boolean(saved?.hasStarted));
   const [declarationChecked, setDeclarationChecked] = useState(false);
-  const [candidateName, setCandidateName] = useState(() => saved?.candidateName || '');
-  const [rollNumber] = useState(() => saved?.rollNumber || generateRollNumber());
+  const [candidateName, setCandidateName] = useState(() =>
+    typeof saved?.candidateName === 'string' ? saved.candidateName : ''
+  );
+  const [rollNumber] = useState(() =>
+    typeof saved?.rollNumber === 'string' && saved.rollNumber.trim()
+      ? saved.rollNumber
+      : generateRollNumber()
+  );
 
-  const [currentIndex, setCurrentIndex] = useState(() => saved?.currentIndex || 0);
-  const [answers, setAnswers] = useState(() => saved?.answers || {});
-  const [markedForReview, setMarkedForReview] = useState(() => saved?.markedForReview || []);
-  const [visited, setVisited] = useState(() => saved?.visited || [1]);
+  const [currentIndex, setCurrentIndex] = useState(() => {
+    if (
+      typeof saved?.currentIndex === 'number' &&
+      Number.isInteger(saved.currentIndex) &&
+      totalQuestions > 0
+    ) {
+      return Math.min(Math.max(0, saved.currentIndex), totalQuestions - 1);
+    }
+    return 0;
+  });
+  const [answers, setAnswers] = useState(() => {
+    if (!saved?.answers || typeof saved.answers !== 'object' || Array.isArray(saved.answers)) {
+      return {};
+    }
+    const clean = {};
+    for (const q of questions) {
+      const val = saved.answers[q.id];
+      if (typeof val === 'string' && val.length > 0 && q.options.includes(val)) {
+        clean[q.id] = val;
+      }
+    }
+    return clean;
+  });
+  const [markedForReview, setMarkedForReview] = useState(() => {
+    const validIds = new Set(questions.map((q) => q.id));
+    return Array.isArray(saved?.markedForReview)
+      ? [...new Set(saved.markedForReview.filter((id) => validIds.has(id)))]
+      : [];
+  });
+  const [visited, setVisited] = useState(() => {
+    const validIds = new Set(questions.map((q) => q.id));
+    if (Array.isArray(saved?.visited)) {
+      const filtered = [...new Set(saved.visited.filter((id) => validIds.has(id)))];
+      if (filtered.length > 0) return filtered;
+    }
+    return [questions[0]?.id || 1];
+  });
   const [timeLeft, setTimeLeft] = useState(() =>
-    typeof saved?.timeLeft === 'number' ? saved.timeLeft : EXAM_DURATION_SECONDS
+    typeof saved?.timeLeft === 'number' && Number.isFinite(saved.timeLeft)
+      ? Math.min(Math.max(0, Math.floor(saved.timeLeft)), EXAM_DURATION_SECONDS)
+      : EXAM_DURATION_SECONDS
   );
   const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
-  const currentQ = htmlQuestions[currentIndex];
+  const submittedRef = useRef(false);
+  const currentQ = questions[currentIndex];
 
   const goToQuestion = useCallback(
     (nextIndex) => {
       if (nextIndex < 0 || nextIndex >= totalQuestions) return;
-      const targetId = htmlQuestions[nextIndex].id;
+      const targetId = questions[nextIndex].id;
       setCurrentIndex(nextIndex);
       setVisited((prev) => (prev.includes(targetId) ? prev : [...prev, targetId]));
+      setPaletteOpen(false);
     },
-    [totalQuestions]
+    [questions, totalQuestions]
   );
 
-  // Persist exam state
   useEffect(() => {
-    if (!hasStarted) return;
+    if (!hasStarted || submittedRef.current) return;
     saveAssessmentState({
+      subjectId: subject.id,
       hasStarted,
       candidateName,
       rollNumber,
@@ -77,83 +149,99 @@ const Assessment = () => {
       visited,
       timeLeft,
     });
-  }, [hasStarted, candidateName, rollNumber, currentIndex, answers, markedForReview, visited, timeLeft]);
+  }, [
+    subject.id,
+    hasStarted,
+    candidateName,
+    rollNumber,
+    currentIndex,
+    answers,
+    markedForReview,
+    visited,
+    timeLeft,
+  ]);
 
   const finalizeSubmission = useCallback(() => {
-    let correctCount = 0;
-    let attemptedCount = 0;
+    if (submittedRef.current) return;
+    submittedRef.current = true;
 
-    const sectionBreakdown = htmlSections.map((sec) => {
-      const secQuestions = htmlQuestions.filter((q) => q.sectionId === sec.id);
-      let secCorrect = 0;
-      let secAttempted = 0;
-      secQuestions.forEach((q) => {
-        if (answers[q.id]) {
-          secAttempted++;
-          if (answers[q.id] === q.correctAnswer) {
-            secCorrect++;
-          }
-        }
-      });
-      return {
-        id: sec.id,
-        label: sec.label,
-        total: secQuestions.length,
-        attempted: secAttempted,
-        correct: secCorrect,
-      };
-    });
+    clearCredential();
 
-    htmlQuestions.forEach((q) => {
-      if (answers[q.id]) {
-        attemptedCount++;
-        if (answers[q.id] === q.correctAnswer) {
-          correctCount++;
-        }
-      }
-    });
-
-    const score = (correctCount / totalQuestions) * 100;
+    const evaluation = evaluateAttempt(questions, answers);
+    const now = new Date();
+    const completionDate = formatCompletionDate(now);
+    const completionTime = formatCompletionTime(now);
 
     saveAssessmentResult({
-      certification: examMeta.title,
-      paperCode: examMeta.code,
+      subjectId: subject.id,
+      subjectName: subject.name,
+      certification: subject.title,
+      paperCode: subject.code,
       candidateName: candidateName.trim(),
       rollNumber,
-      score,
-      correctCount,
-      attemptedCount,
-      totalQuestions,
-      timeSpentSeconds: EXAM_DURATION_SECONDS - timeLeft,
-      sectionBreakdown,
+      score: evaluation.scorePercent,
+      scoreRounded: Math.round(evaluation.scorePercent),
+      correctCount: evaluation.correctCount,
+      attemptedCount: evaluation.attemptedCount,
+      totalQuestions: evaluation.totalQuestions,
+      passed: evaluation.passed,
+      grade: evaluation.grade,
+      timeSpentSeconds: Math.max(0, EXAM_DURATION_SECONDS - timeLeft),
+      sectionBreakdown: evaluation.tierBreakdown,
       answers,
-      submittedAt: new Date().toLocaleString('en-US', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }),
+      submittedAtIso: now.toISOString(),
+      completionDate,
+      completionTime,
+      submittedAt: `${completionDate}, ${completionTime}`,
     });
 
-    clearAssessmentState();
+    clearAssessmentState(subject.id);
     navigate('/result');
-  }, [answers, candidateName, examMeta.code, examMeta.title, navigate, rollNumber, timeLeft, totalQuestions]);
+  }, [
+    EXAM_DURATION_SECONDS,
+    answers,
+    candidateName,
+    navigate,
+    questions,
+    rollNumber,
+    subject.code,
+    subject.id,
+    subject.name,
+    subject.title,
+    timeLeft,
+  ]);
 
-  // Countdown timer
   useEffect(() => {
-    if (!hasStarted) return;
-    if (timeLeft <= 0) {
-      finalizeSubmission();
-      return;
-    }
+    if (!hasStarted) return undefined;
     const timer = setInterval(() => {
-      setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
+      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(timer);
+  }, [hasStarted]);
+
+  useEffect(() => {
+    if (hasStarted && timeLeft <= 0) {
+      finalizeSubmission();
+    }
   }, [hasStarted, timeLeft, finalizeSubmission]);
 
   const handleBeginExam = () => {
     if (!declarationChecked) return;
+    clearCredential();
+    const initialVisited = questions[0] ? [questions[0].id] : [1];
+    setVisited(initialVisited);
+    saveAssessmentState({
+      subjectId: subject.id,
+      hasStarted: true,
+      candidateName,
+      rollNumber,
+      currentIndex: 0,
+      answers: {},
+      markedForReview: [],
+      visited: initialVisited,
+      timeLeft: EXAM_DURATION_SECONDS,
+    });
     setHasStarted(true);
-    setVisited((prev) => (prev.includes(1) ? prev : [...prev, 1]));
   };
 
   const handleSelectOption = (option) => {
@@ -173,7 +261,6 @@ const Assessment = () => {
   };
 
   const handleSaveAndNext = () => {
-    // Unmark review if user explicitly clicks Save & Next
     setMarkedForReview((prev) => prev.filter((id) => id !== currentQ.id));
     if (currentIndex < totalQuestions - 1) {
       goToQuestion(currentIndex + 1);
@@ -189,20 +276,19 @@ const Assessment = () => {
     }
   };
 
-  const handleSwitchSection = (sectionId) => {
-    const firstIdx = htmlQuestions.findIndex((q) => q.sectionId === sectionId);
+  const handleSwitchTier = (sectionId) => {
+    const firstIdx = questions.findIndex((q) => q.sectionId === sectionId);
     if (firstIdx !== -1) {
       goToQuestion(firstIdx);
     }
   };
 
-  // Compute counts for palette summary
   const answeredCount = Object.keys(answers).length;
   const markedCount = markedForReview.length;
   const visitedUnansweredCount = visited.filter(
     (id) => !answers[id] && !markedForReview.includes(id)
   ).length;
-  const notVisitedCount = totalQuestions - visited.length;
+  const notVisitedCount = Math.max(0, totalQuestions - visited.length);
 
   const getQuestionStatusStyle = (qId, idx) => {
     const isCurrent = idx === currentIndex;
@@ -232,379 +318,386 @@ const Assessment = () => {
       background: bg,
       color,
       border,
-      outline: isCurrent ? '2px solid var(--gov-navy)' : 'none',
+      outline: isCurrent ? '2px solid var(--ink-primary)' : 'none',
       outlineOffset: isCurrent ? '2px' : '0px',
-      boxShadow: isCurrent ? '0 0 0 2px rgba(15, 45, 89, 0.2)' : 'none',
     };
   };
 
-  // ================= PHASE 1: GENERAL INSTRUCTIONS =================
+  // Phase 1: Briefing
   if (!hasStarted) {
     return (
       <div style={styles.instPage}>
-        <div style={styles.cbtTopBar}>
-          <div className="portal-container" style={styles.cbtTopInner}>
-            <div style={styles.cbtBrand}>
-              <ShieldCheck size={20} color="#fcd34d" />
-              <span>MERIT MARK CBT PORTAL • GENERAL INSTRUCTIONS</span>
-            </div>
-            <Link to="/certifications" style={styles.backLink}>
-              <ArrowLeft size={15} /> Back to Directory
+        <header style={styles.topBar}>
+          <div className="portal-container" style={styles.topBarInner}>
+            <Link to="/assessments" style={styles.backLink} className="text-link-hover">
+              <ArrowLeft size={16} /> All tests
             </Link>
+            <span style={styles.topBarBrand}>
+              <img
+                src="/merit-mark-logo.png"
+                alt="Merit Mark logo"
+                width={26}
+                height={26}
+                style={styles.topBarLogo}
+              />
+              <span>Merit Mark</span>
+            </span>
           </div>
-        </div>
+        </header>
 
         <div className="portal-container" style={styles.instContainer}>
           <div className="inst-grid">
-            {/* Left: Instructions */}
-            <div style={styles.instMainCard}>
+            <div style={styles.instMainCard} data-testid="assessment-declaration">
               <div style={styles.instHeader}>
-                <h1 style={styles.instTitle}>
-                  Please Read the Instructions Carefully
-                </h1>
-                <span style={styles.paperBadge}>{examMeta.code}</span>
+                <div style={styles.instSubject}>{subject.name}</div>
+                <h1 style={styles.instTitle}>{subject.title}</h1>
               </div>
 
-              <div style={styles.instBody}>
-                <h2 style={styles.instSubhead}>1. General Examination Details</h2>
-                <ul style={styles.instList}>
-                  <li>
-                    Total duration of examination is <strong>{examMeta.durationMinutes} minutes</strong> covering{' '}
-                    <strong>{totalQuestions} dummy multiple-choice questions</strong> across 3 sections.
-                  </li>
-                  <li>
-                    The countdown clock at the top right corner displays the remaining time. When the timer reaches zero, the exam submits automatically.
-                  </li>
-                  <li>
-                    <strong>Marking Scheme:</strong> +1 Mark is awarded for each correct response. There is <strong>no negative marking</strong>.
-                  </li>
-                </ul>
-
-                <h2 style={styles.instSubhead}>2. Question Palette Color Legend</h2>
-                <div style={styles.paletteGuideGrid}>
-                  <div style={styles.guideItem}>
-                    <span style={{ ...styles.guideBox, background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#0f172a' }}>1</span>
-                    <span>You have not visited the question yet.</span>
-                  </div>
-                  <div style={styles.guideItem}>
-                    <span style={{ ...styles.guideBox, background: '#dc2626', color: '#fff' }}>2</span>
-                    <span>You have visited the question but not answered it.</span>
-                  </div>
-                  <div style={styles.guideItem}>
-                    <span style={{ ...styles.guideBox, background: '#16a34a', color: '#fff' }}>3</span>
-                    <span>You have answered the question.</span>
-                  </div>
-                  <div style={styles.guideItem}>
-                    <span style={{ ...styles.guideBox, background: '#7c3aed', color: '#fff' }}>4</span>
-                    <span>You have marked the question for review.</span>
-                  </div>
+              <div style={styles.specStrip}>
+                <div style={styles.specItem}>
+                  <span style={styles.specLabel}>Questions</span>
+                  <strong style={styles.specVal}>{totalQuestions}</strong>
                 </div>
-
-                <h2 style={styles.instSubhead}>3. Navigating &amp; Answering Questions</h2>
-                <ul style={styles.instList}>
-                  <li>Click on any question number in the right-hand Question Palette to jump directly to that question.</li>
-                  <li>Use section tabs at the top to switch between <strong>Section A, Section B, and Section C</strong>.</li>
-                  <li>Click <strong>Save &amp; Next</strong> to confirm and move ahead, <strong>Clear Response</strong> to deselect, or <strong>Mark for Review &amp; Next</strong> to revisit later.</li>
-                </ul>
-
-                <div style={styles.declarationBox}>
-                  <label style={styles.declarationLabel}>
-                    <input
-                      type="checkbox"
-                      checked={declarationChecked}
-                      onChange={(e) => setDeclarationChecked(e.target.checked)}
-                      style={styles.checkbox}
-                    />
-                    <span>
-                      I have read and understood all the instructions. I agree that the current question bank consists of dummy practice questions for portal demonstration, and I am ready to begin the Computer-Based Test.
-                    </span>
-                  </label>
+                <div style={styles.specItem}>
+                  <span style={styles.specLabel}>Time</span>
+                  <strong style={styles.specVal} data-testid="assessment-timer-preview">
+                    {formatTimer(EXAM_DURATION_SECONDS)}
+                  </strong>
                 </div>
+                <div style={styles.specItem}>
+                  <span style={styles.specLabel}>Pass mark</span>
+                  <strong style={styles.specVal}>
+                    {subject.passThresholdPercent}%
+                  </strong>
+                </div>
+              </div>
 
-                <div style={styles.instActions}>
-                  <Link to="/course/html">
-                    <Button variant="secondary">Review HTML5 Syllabus</Button>
-                  </Link>
-                  <Button
-                    variant="blue"
-                    size="lg"
-                    disabled={!declarationChecked}
-                    onClick={handleBeginExam}
-                  >
-                    I am ready to begin <ChevronRight size={18} />
+              <ul style={styles.rulesList}>
+                <li>10 easy, 10 medium, and 10 extremely hard questions.</li>
+                <li>No negative marking. Auto-submits when the timer hits 00:00.</li>
+                <li>Free to take. Pass with 50% or higher to download your certificate.</li>
+              </ul>
+
+              <div style={styles.legendRow}>
+                <span style={styles.legendItem}>
+                  <span style={{ ...styles.legendDot, background: 'var(--status-not-visited)', border: '1px solid var(--border-strong)' }} />
+                  Not visited
+                </span>
+                <span style={styles.legendItem}>
+                  <span style={{ ...styles.legendDot, background: 'var(--status-not-answered)' }} />
+                  Skipped
+                </span>
+                <span style={styles.legendItem}>
+                  <span style={{ ...styles.legendDot, background: 'var(--status-answered)' }} />
+                  Answered
+                </span>
+                <span style={styles.legendItem}>
+                  <span style={{ ...styles.legendDot, background: 'var(--status-review)' }} />
+                  Review
+                </span>
+              </div>
+
+              <label style={styles.declarationLabel}>
+                <input
+                  type="checkbox"
+                  checked={declarationChecked}
+                  onChange={(e) => setDeclarationChecked(e.target.checked)}
+                  style={styles.checkbox}
+                />
+                <span>I am ready to start the 30-minute {subject.name} test.</span>
+              </label>
+
+              <div style={styles.instActions}>
+                <Link to={subject.resourcePath}>
+                  <Button variant="secondary" type="button">
+                    Free resources
                   </Button>
-                </div>
+                </Link>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  type="button"
+                  disabled={!declarationChecked}
+                  onClick={handleBeginExam}
+                  data-testid="btn-begin-assessment"
+                >
+                  Start test <ChevronRight size={17} />
+                </Button>
               </div>
             </div>
 
-            {/* Right: Candidate Profile Card */}
-            <div style={styles.candidateInstCard}>
-              <div style={styles.candidateHead}>CANDIDATE DETAILS</div>
-              <div style={styles.candidateBody}>
-                <div style={styles.avatarBox}>
-                  <User size={34} color="var(--gov-navy)" />
+            <aside style={styles.sideCard}>
+              <h2 style={styles.sideHeading}>Your details</h2>
+              <div style={styles.inputGroup}>
+                <label htmlFor="cand-name-prefill" style={styles.inputLabel}>
+                  Name (optional)
+                </label>
+                <input
+                  id="cand-name-prefill"
+                  type="text"
+                  value={candidateName}
+                  onChange={(e) => setCandidateName(e.target.value)}
+                  placeholder="For your scorecard"
+                  style={styles.candInput}
+                />
+              </div>
+              <div style={styles.sideMeta}>
+                <div style={styles.metaPair}>
+                  <span style={styles.metaKey}>Session ID</span>
+                  <span style={styles.metaMono}>{rollNumber}</span>
                 </div>
-                <div style={styles.candRow}>
-                  <span style={styles.candLabel}>Roll Number</span>
-                  <span style={styles.candValMono}>{rollNumber}</span>
-                </div>
-                <div style={styles.candRow}>
-                  <span style={styles.candLabel}>Paper Code</span>
-                  <span style={styles.candVal}>{examMeta.code}</span>
-                </div>
-                <div style={styles.candRow}>
-                  <span style={styles.candLabel}>Subject</span>
-                  <span style={styles.candVal}>{examMeta.title}</span>
-                </div>
-                <div style={styles.inputGroup}>
-                  <label style={styles.inputLabel}>Candidate Full Name (Optional)</label>
-                  <input
-                    type="text"
-                    value={candidateName}
-                    onChange={(e) => setCandidateName(e.target.value)}
-                    placeholder="Enter your name for scorecard"
-                    style={styles.candInput}
-                  />
+                <div style={styles.metaPair}>
+                  <span style={styles.metaKey}>Cost</span>
+                  <span style={styles.metaFree}>Free</span>
                 </div>
               </div>
-            </div>
+            </aside>
           </div>
         </div>
       </div>
     );
   }
 
-  // ================= PHASE 2: LIVE CBT EXAM SCREEN =================
+  // Phase 2: Live Test
   const timerUrgent = timeLeft <= 300;
+  const activeTierBadgeStyle = getTierBadgeStyle(currentQ.sectionId);
 
   return (
     <div style={styles.examShell}>
-      {/* Sticky Official CBT Top Bar */}
-      <header style={styles.cbtTopBar}>
-        <div className="portal-container" style={styles.cbtTopInner}>
-          <div style={styles.cbtBrand}>
-            <ShieldCheck size={20} color="#fcd34d" />
-            <div>
-              <div style={styles.cbtExamName}>
-                {examMeta.code} — {examMeta.title}
-              </div>
-              <div style={styles.cbtExamSub}>
-                Merit Mark Computer-Based Examination Interface
-              </div>
-            </div>
+      <header style={styles.topBar}>
+        <div className="portal-container" style={styles.topBarInner}>
+          <div style={styles.liveTitleWrap}>
+            <span style={styles.liveSubject}>{subject.name}</span>
+            <span style={styles.liveCounter}>
+              {currentIndex + 1} / {totalQuestions}
+            </span>
           </div>
 
           <div style={styles.topRightGroup}>
             <div
               style={{
                 ...styles.timerBox,
-                background: timerUrgent ? '#991b1b' : '#091d3a',
-                borderColor: timerUrgent ? '#f87171' : 'rgba(252, 211, 77, 0.45)',
+                background: timerUrgent ? 'rgba(214, 69, 69, 0.18)' : 'var(--bg-code)',
+                borderColor: timerUrgent ? 'rgba(248, 113, 113, 0.45)' : 'var(--border-gold)',
+                color: timerUrgent ? '#fca5a5' : 'var(--mm-gold-bright)',
               }}
             >
-              <Clock size={16} color={timerUrgent ? '#fecaca' : '#fcd34d'} />
-              <span>Time Left:</span>
-              <strong style={styles.timerDigits}>{formatTimer(timeLeft)}</strong>
+              <Clock size={15} />
+              <strong style={styles.timerDigits} data-testid="exam-timer">
+                {formatTimer(timeLeft)}
+              </strong>
             </div>
+
+            <button
+              type="button"
+              className="cbt-palette-toggle"
+              onClick={() => setPaletteOpen((prev) => !prev)}
+              aria-label="Toggle question list"
+              aria-expanded={paletteOpen}
+            >
+              <LayoutGrid size={15} />
+              <span>{answeredCount}/{totalQuestions}</span>
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Section Switcher Bar */}
       <div style={styles.sectionBar}>
-        <div className="portal-container" style={styles.sectionBarInner}>
-          <span style={styles.sectionBarLabel}>SECTIONS:</span>
-          <div style={styles.sectionTabs}>
-            {htmlSections.map((sec) => {
-              const secQs = htmlQuestions.filter((q) => q.sectionId === sec.id);
-              const secAnswered = secQs.filter((q) => Boolean(answers[q.id])).length;
-              const isActiveSec = currentQ.sectionId === sec.id;
-              return (
-                <button
-                  key={sec.id}
-                  onClick={() => handleSwitchSection(sec.id)}
-                  style={{
-                    ...styles.secTab,
-                    ...(isActiveSec ? styles.secTabActive : {}),
-                  }}
-                >
-                  <span>{sec.shortLabel}</span>
-                  <span
-                    style={{
-                      ...styles.secCountPill,
-                      background: isActiveSec ? 'rgba(255,255,255,0.2)' : '#e2e8f0',
-                      color: isActiveSec ? '#ffffff' : 'var(--ink-primary)',
-                    }}
-                  >
-                    {secAnswered}/{secQs.length}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="portal-container" style={styles.sectionTabs}>
+          {tiers.map((tier) => {
+            const tierQs = questions.filter((q) => q.sectionId === tier.id);
+            const tierAnswered = tierQs.filter((q) => Boolean(answers[q.id])).length;
+            const isActiveTier = currentQ.sectionId === tier.id;
+            return (
+              <button
+                key={tier.id}
+                type="button"
+                data-testid={`tier-tab-${tier.id}`}
+                onClick={() => handleSwitchTier(tier.id)}
+                style={{
+                  ...styles.secTab,
+                  ...(isActiveTier ? styles.secTabActive : {}),
+                }}
+              >
+                <span>{tier.shortLabel || tier.label}</span>
+                <span style={styles.secCount}>
+                  {tierAnswered}/{tierQs.length}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Main Split Workspace */}
       <div className="portal-container cbt-workspace" style={styles.workspace}>
-        {/* Left: Question Area */}
-        <div style={styles.questionColumn}>
-          <div style={styles.questionCard}>
-            {/* Question Meta Strip */}
-            <div style={styles.qHeader}>
-              <div style={styles.qNumTitle}>
-                Question No. {currentIndex + 1}{' '}
-                <span style={styles.qOfTotal}>of {totalQuestions}</span>
-              </div>
-              <div style={styles.qBadges}>
-                <span style={styles.topicBadge}>{currentQ.topic}</span>
-                <span style={styles.marksBadge}>+1 Mark | 0 Negative</span>
-              </div>
+        <div style={styles.questionCard}>
+          <div style={styles.qHeader}>
+            <span style={styles.qNumTitle}>
+              Question {currentIndex + 1} of {totalQuestions}
+            </span>
+            <div style={styles.qBadges}>
+              <span style={{ ...styles.tierBadge, ...activeTierBadgeStyle }}>
+                {currentQ.difficultyLabel}
+              </span>
+              <span style={styles.topicBadge}>
+                <InlineText text={currentQ.topic} />
+              </span>
             </div>
+          </div>
 
-            {/* Question Prompt */}
-            <div style={styles.qBody}>
-              <p style={styles.qPrompt}>{currentQ.question}</p>
+          <div style={styles.qBody}>
+            <p style={styles.qPrompt} data-testid="question-prompt">
+              <InlineText text={currentQ.question} />
+            </p>
 
-              <div style={styles.optionsList}>
-                {currentQ.options.map((option, idx) => {
-                  const letters = ['A', 'B', 'C', 'D'];
-                  const isSelected = answers[currentQ.id] === option;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => handleSelectOption(option)}
+            {currentQ.codeSnippet && (
+              <pre className="mm-code-block" style={{ marginBottom: '1.25rem' }}>
+                <code>{currentQ.codeSnippet}</code>
+              </pre>
+            )}
+
+            <div style={styles.optionsList}>
+              {currentQ.options.map((option, idx) => {
+                const letters = ['A', 'B', 'C', 'D'];
+                const isSelected = answers[currentQ.id] === option;
+                return (
+                  <button
+                    key={`${currentQ.id}-${idx}`}
+                    type="button"
+                    data-testid={`option-${idx}`}
+                    aria-pressed={isSelected}
+                    onClick={() => handleSelectOption(option)}
+                    style={{
+                      ...styles.optionRow,
+                      ...(isSelected ? styles.optionRowSelected : {}),
+                    }}
+                  >
+                    <span
                       style={{
-                        ...styles.optionRow,
-                        ...(isSelected ? styles.optionRowSelected : {}),
+                        ...styles.radioCircle,
+                        ...(isSelected ? styles.radioCircleSelected : {}),
                       }}
                     >
-                      <span
-                        style={{
-                          ...styles.radioCircle,
-                          ...(isSelected ? styles.radioCircleSelected : {}),
-                        }}
-                      >
-                        {letters[idx]}
-                      </span>
-                      <span style={styles.optionText}>{option}</span>
-                    </button>
-                  );
-                })}
-              </div>
+                      {letters[idx]}
+                    </span>
+                    <span style={styles.optionText}>{option}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={styles.cbtFooterBar}>
+            <div style={styles.actionGroup}>
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                onClick={handleMarkForReviewAndNext}
+                data-testid="btn-mark-review"
+              >
+                <Bookmark size={14} /> Review
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                onClick={handleClearResponse}
+                data-testid="btn-clear-response"
+              >
+                <RotateCcw size={14} /> Clear
+              </Button>
             </div>
 
-            {/* CBT Action Bar */}
-            <div style={styles.cbtFooterBar}>
-              <div style={styles.actionGroupLeft}>
-                <Button variant="purple" size="sm" onClick={handleMarkForReviewAndNext}>
-                  <Bookmark size={15} /> Mark for Review &amp; Next
-                </Button>
-                <Button variant="secondary" size="sm" onClick={handleClearResponse}>
-                  <RotateCcw size={15} /> Clear Response
-                </Button>
-              </div>
-
-              <div style={styles.actionGroupRight}>
+            <div style={styles.actionGroup}>
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                onClick={() => goToQuestion(currentIndex - 1)}
+                disabled={currentIndex === 0}
+                data-testid="btn-prev-question"
+              >
+                <ChevronLeft size={15} /> Back
+              </Button>
+              {currentIndex < totalQuestions - 1 ? (
                 <Button
-                  variant="secondary"
+                  variant="primary"
                   size="sm"
-                  onClick={() => goToQuestion(currentIndex - 1)}
-                  disabled={currentIndex === 0}
+                  type="button"
+                  onClick={handleSaveAndNext}
+                  data-testid="btn-save-next"
                 >
-                  <ChevronLeft size={16} /> Previous
+                  Save &amp; next <ChevronRight size={15} />
                 </Button>
-                {currentIndex < totalQuestions - 1 ? (
-                  <Button variant="success" size="sm" onClick={handleSaveAndNext}>
-                    Save &amp; Next <ChevronRight size={16} />
-                  </Button>
-                ) : (
-                  <Button variant="blue" size="sm" onClick={() => setShowSubmitModal(true)}>
-                    Review &amp; Submit <CheckCircle2 size={16} />
-                  </Button>
-                )}
-              </div>
+              ) : (
+                <Button
+                  variant="success"
+                  size="sm"
+                  type="button"
+                  onClick={() => setShowSubmitModal(true)}
+                  data-testid="btn-footer-submit"
+                >
+                  Submit <CheckCircle2 size={15} />
+                </Button>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Right: Candidate Card + Question Palette */}
-        <aside style={styles.sidebarColumn}>
-          <div style={styles.candidateMini}>
-            <div style={styles.candMiniAvatar}>
-              <User size={22} color="var(--gov-navy)" />
-            </div>
-            <div>
-              <div style={styles.candMiniName}>
-                {candidateName.trim() || 'Candidate'}
-              </div>
-              <div style={styles.candMiniRoll}>Roll No: {rollNumber}</div>
-            </div>
-          </div>
+        <div
+          className={`cbt-palette-backdrop ${paletteOpen ? 'open' : ''}`}
+          onClick={() => setPaletteOpen(false)}
+          aria-hidden="true"
+        />
 
-          {/* Status Summary Counters */}
-          <div style={styles.summaryCard}>
-            <div style={styles.summaryTitle}>Response Summary</div>
-            <div style={styles.summaryGrid}>
-              <div style={styles.sumItem}>
-                <span style={{ ...styles.sumBadge, background: 'var(--status-answered)', color: '#fff' }}>
-                  {answeredCount}
-                </span>
-                <span>Answered</span>
-              </div>
-              <div style={styles.sumItem}>
-                <span style={{ ...styles.sumBadge, background: 'var(--status-not-answered)', color: '#fff' }}>
-                  {visitedUnansweredCount}
-                </span>
-                <span>Not Answered</span>
-              </div>
-              <div style={styles.sumItem}>
-                <span style={{ ...styles.sumBadge, background: 'var(--status-review)', color: '#fff' }}>
-                  {markedCount}
-                </span>
-                <span>Marked Review</span>
-              </div>
-              <div style={styles.sumItem}>
-                <span
-                  style={{
-                    ...styles.sumBadge,
-                    background: 'var(--status-not-visited)',
-                    color: 'var(--ink-primary)',
-                    border: '1px solid var(--status-not-visited-border)',
-                  }}
-                >
-                  {notVisitedCount}
-                </span>
-                <span>Not Visited</span>
-              </div>
+        <aside
+          className={`cbt-sidebar ${paletteOpen ? 'open' : ''}`}
+          style={styles.sidebarColumn}
+        >
+          {paletteOpen && (
+            <div style={styles.mobileDrawerBar}>
+              <span style={styles.mobileDrawerTitle}>Questions</span>
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(false)}
+                style={styles.mobileCloseBtn}
+                aria-label="Close question list"
+              >
+                <X size={17} />
+              </button>
             </div>
-          </div>
+          )}
 
-          {/* Question Palette */}
           <div style={styles.paletteCard}>
-            <div style={styles.paletteHeader}>Question Palette (1 – {totalQuestions})</div>
+            <div style={styles.paletteStats}>
+              <span>{answeredCount} answered</span>
+              <span>{markedCount} review</span>
+              <span>{notVisitedCount} left</span>
+            </div>
+
             <div style={styles.paletteSections}>
-              {htmlSections.map((sec) => {
-                const secQuestions = htmlQuestions.filter((q) => q.sectionId === sec.id);
+              {tiers.map((tier) => {
+                const tierQuestions = questions.filter((q) => q.sectionId === tier.id);
                 return (
-                  <div key={sec.id} style={styles.paletteSecBlock}>
-                    <div style={styles.paletteSecTitle}>{sec.shortLabel}</div>
+                  <div key={tier.id} style={styles.paletteSecBlock}>
+                    <div style={styles.paletteSecTitle}>{tier.label}</div>
                     <div style={styles.paletteGrid}>
-                      {secQuestions.map((q) => {
-                        const qIdx = htmlQuestions.findIndex((item) => item.id === q.id);
+                      {tierQuestions.map((q) => {
+                        const qIdx = questions.findIndex((item) => item.id === q.id);
                         const isMarkedAndAnswered =
                           markedForReview.includes(q.id) && Boolean(answers[q.id]);
                         return (
                           <button
                             key={q.id}
                             type="button"
+                            data-testid={`palette-btn-${q.id}`}
                             onClick={() => goToQuestion(qIdx)}
                             style={{
                               ...styles.paletteBtn,
                               ...getQuestionStatusStyle(q.id, qIdx),
                             }}
-                            title={`Question ${q.id}: ${q.topic}`}
+                            title={`Question ${q.id}`}
                           >
                             {q.id}
                             {isMarkedAndAnswered && <span style={styles.paletteDot} />}
@@ -622,54 +715,45 @@ const Assessment = () => {
                 variant="primary"
                 fullWidth
                 size="md"
-                onClick={() => setShowSubmitModal(true)}
+                type="button"
+                onClick={() => {
+                  setPaletteOpen(false);
+                  setShowSubmitModal(true);
+                }}
+                data-testid="btn-open-submit"
               >
-                Submit Examination
+                Finish test
               </Button>
             </div>
           </div>
         </aside>
       </div>
 
-      {/* Submit Confirmation Modal */}
       {showSubmitModal && (
-        <div style={styles.modalOverlay}>
+        <div
+          style={styles.modalOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="submit-modal-title"
+        >
           <div style={styles.modalCard}>
-            <div style={styles.modalHeader}>
-              <AlertTriangle size={20} color="#d97706" />
-              <span>Confirm Final Exam Submission</span>
-            </div>
-            <div style={styles.modalBody}>
-              <p style={styles.modalText}>
-                Are you sure you want to submit <strong>{examMeta.code}</strong>? Once submitted, you cannot modify your answers.
-              </p>
-              <table style={styles.modalTable}>
-                <thead>
-                  <tr>
-                    <th style={styles.mTh}>Total Qs</th>
-                    <th style={styles.mTh}>Answered</th>
-                    <th style={styles.mTh}>Not Answered</th>
-                    <th style={styles.mTh}>Marked Review</th>
-                    <th style={styles.mTh}>Not Visited</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td style={styles.mTd}>{totalQuestions}</td>
-                    <td style={{ ...styles.mTd, color: 'var(--status-answered)', fontWeight: '700' }}>{answeredCount}</td>
-                    <td style={{ ...styles.mTd, color: 'var(--status-not-answered)', fontWeight: '700' }}>{visitedUnansweredCount}</td>
-                    <td style={{ ...styles.mTd, color: 'var(--status-review)', fontWeight: '700' }}>{markedCount}</td>
-                    <td style={styles.mTd}>{notVisitedCount}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <h2 style={styles.modalTitle} id="submit-modal-title">
+              Submit your {subject.name} test?
+            </h2>
+            <p style={styles.modalText}>
+              {answeredCount} of {totalQuestions} answered, {visitedUnansweredCount} skipped, {markedCount} marked for review.
+            </p>
             <div style={styles.modalActions}>
-              <Button variant="secondary" onClick={() => setShowSubmitModal(false)}>
-                Return to Exam
+              <Button variant="secondary" type="button" onClick={() => setShowSubmitModal(false)}>
+                Keep going
               </Button>
-              <Button variant="success" onClick={finalizeSubmission}>
-                Yes, Submit Exam
+              <Button
+                variant="primary"
+                type="button"
+                onClick={finalizeSubmission}
+                data-testid="btn-confirm-submit"
+              >
+                Submit test
               </Button>
             </div>
           </div>
@@ -679,578 +763,496 @@ const Assessment = () => {
   );
 };
 
+const Assessment = () => {
+  const { subjectId } = useParams();
+  const subject = getSubjectById(subjectId);
+  const questions = getQuestionsForSubject(subjectId);
+
+  if (!subject || !questions) {
+    return <Navigate to="/assessments" replace />;
+  }
+
+  return <AssessmentSession key={subject.id} subject={subject} questions={questions} />;
+};
+
 const styles = {
-  // Instructions Screen
+  topBar: {
+    background: 'linear-gradient(90deg, rgba(7, 18, 32, 0.96) 0%, rgba(11, 33, 33, 0.96) 100%)',
+    borderBottom: '1px solid rgba(212, 178, 95, 0.2)',
+    position: 'sticky',
+    top: 0,
+    zIndex: 40,
+  },
+  topBarInner: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: '60px',
+    gap: '1rem',
+  },
+  topBarBrand: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    fontSize: '0.96rem',
+    fontWeight: '700',
+    color: 'var(--ink-primary)',
+  },
+  topBarLogo: {
+    width: '26px',
+    height: '26px',
+    borderRadius: '6px',
+    objectFit: 'cover',
+    display: 'block',
+  },
+  backLink: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '0.35rem',
+    fontSize: '0.88rem',
+    fontWeight: '500',
+    color: 'var(--ink-secondary)',
+  },
   instPage: {
     minHeight: '100vh',
     display: 'flex',
     flexDirection: 'column',
-    background: 'var(--bg-page)',
+    background: 'transparent',
   },
   instContainer: {
-    padding: '1.75rem 1.25rem 3rem',
-  },
-  instGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr) 310px',
-    gap: '1.5rem',
-    alignItems: 'start',
+    paddingTop: '2.25rem',
+    paddingBottom: '3.5rem',
   },
   instMainCard: {
     background: 'var(--bg-surface)',
     border: '1px solid var(--border-strong)',
-    borderRadius: '8px',
-    overflow: 'hidden',
+    borderRadius: 'var(--radius-md)',
+    padding: 'clamp(1.35rem, 3vw, 2rem)',
     boxShadow: 'var(--shadow-sm)',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1.35rem',
   },
   instHeader: {
-    background: 'var(--bg-subtle)',
-    borderBottom: '1px solid var(--border-strong)',
-    padding: '1rem 1.5rem',
     display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '0.75rem',
+    flexDirection: 'column',
+    gap: '0.25rem',
+  },
+  instSubject: {
+    fontSize: '0.82rem',
+    fontWeight: '600',
+    color: 'var(--mm-accent)',
   },
   instTitle: {
-    fontSize: '1.25rem',
-    fontWeight: '800',
-    color: 'var(--gov-navy)',
-  },
-  paperBadge: {
-    fontFamily: "'JetBrains Mono', monospace",
-    fontSize: '0.8rem',
+    fontFamily: 'var(--font-serif)',
+    fontSize: 'clamp(1.5rem, 3vw, 2rem)',
     fontWeight: '700',
-    background: 'var(--gov-navy)',
-    color: '#ffffff',
-    padding: '0.25rem 0.65rem',
-    borderRadius: '4px',
+    color: 'var(--ink-primary)',
   },
-  instBody: {
-    padding: '1.5rem',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1.15rem',
-  },
-  instSubhead: {
-    fontSize: '0.96rem',
-    fontWeight: '800',
-    color: 'var(--gov-navy)',
-    borderBottom: '1px solid var(--border-light)',
-    paddingBottom: '0.35rem',
-  },
-  instList: {
-    paddingLeft: '1.25rem',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.5rem',
-    fontSize: '0.9rem',
-    color: 'var(--ink-secondary)',
-    lineHeight: 1.55,
-  },
-  paletteGuideGrid: {
+  specStrip: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
     gap: '0.75rem',
-    background: 'var(--bg-subtle)',
-    padding: '1rem',
-    borderRadius: '6px',
+    padding: '0.95rem 1rem',
+    background: 'var(--bg-code)',
     border: '1px solid var(--border-light)',
+    borderRadius: 'var(--radius-sm)',
   },
-  guideItem: {
+  specItem: {
     display: 'flex',
-    alignItems: 'center',
-    gap: '0.7rem',
-    fontSize: '0.85rem',
+    flexDirection: 'column',
+    gap: '0.15rem',
+  },
+  specLabel: {
+    fontSize: '0.75rem',
+    color: 'var(--ink-muted)',
+  },
+  specVal: {
+    fontSize: '0.96rem',
+    fontWeight: '700',
+    color: 'var(--ink-primary)',
+    fontFamily: 'var(--font-mono)',
+  },
+  rulesList: {
+    paddingLeft: '1.2rem',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.45rem',
+    fontSize: '0.93rem',
     color: 'var(--ink-secondary)',
   },
-  guideBox: {
-    width: '28px',
-    height: '28px',
-    borderRadius: '5px',
+  legendRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '1rem',
+    fontSize: '0.82rem',
+    color: 'var(--ink-secondary)',
+  },
+  legendItem: {
     display: 'inline-flex',
     alignItems: 'center',
-    justifyContent: 'center',
-    fontWeight: '700',
-    fontSize: '0.8rem',
-    flexShrink: 0,
+    gap: '0.4rem',
   },
-  declarationBox: {
-    background: '#fffbeb',
-    border: '1px solid #fde68a',
-    borderRadius: '6px',
-    padding: '1rem',
+  legendDot: {
+    width: '12px',
+    height: '12px',
+    borderRadius: '3px',
+    display: 'inline-block',
   },
   declarationLabel: {
     display: 'flex',
-    alignItems: 'flex-start',
-    gap: '0.7rem',
-    fontSize: '0.88rem',
-    color: '#78350f',
+    alignItems: 'center',
+    gap: '0.65rem',
+    padding: '0.9rem 1rem',
+    background: 'var(--mm-gold-soft)',
+    border: '1px solid var(--border-gold)',
+    borderRadius: 'var(--radius-sm)',
+    fontSize: '0.92rem',
+    fontWeight: '500',
+    color: 'var(--ink-primary)',
     cursor: 'pointer',
-    lineHeight: 1.5,
   },
   checkbox: {
-    marginTop: '3px',
     width: '17px',
     height: '17px',
+    accentColor: '#d4b25f',
     cursor: 'pointer',
+    flexShrink: 0,
   },
   instActions: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: '1rem',
-    paddingTop: '0.5rem',
+    gap: '0.75rem',
   },
-  candidateInstCard: {
+  sideCard: {
     background: 'var(--bg-surface)',
     border: '1px solid var(--border-strong)',
-    borderRadius: '8px',
-    overflow: 'hidden',
+    borderRadius: 'var(--radius-md)',
+    padding: '1.35rem',
     boxShadow: 'var(--shadow-sm)',
-  },
-  candidateHead: {
-    background: 'var(--gov-navy)',
-    color: '#ffffff',
-    padding: '0.75rem 1.15rem',
-    fontSize: '0.8rem',
-    fontWeight: '700',
-    letterSpacing: '0.05em',
-  },
-  candidateBody: {
-    padding: '1.25rem',
     display: 'flex',
     flexDirection: 'column',
-    gap: '0.85rem',
+    gap: '1rem',
   },
-  avatarBox: {
-    width: '64px',
-    height: '64px',
-    borderRadius: '50%',
-    background: 'var(--gov-blue-soft)',
-    border: '2px solid #bfdbfe',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    margin: '0 auto 0.25rem',
-  },
-  candRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    fontSize: '0.86rem',
-    borderBottom: '1px solid var(--border-light)',
-    paddingBottom: '0.45rem',
-  },
-  candLabel: {
-    color: 'var(--ink-muted)',
-    fontWeight: '600',
-  },
-  candVal: {
+  sideHeading: {
+    fontSize: '0.98rem',
+    fontWeight: '700',
     color: 'var(--ink-primary)',
-    fontWeight: '700',
-    textAlign: 'right',
-  },
-  candValMono: {
-    fontFamily: "'JetBrains Mono', monospace",
-    fontWeight: '700',
-    color: 'var(--gov-navy)',
   },
   inputGroup: {
     display: 'flex',
     flexDirection: 'column',
     gap: '0.35rem',
-    marginTop: '0.25rem',
   },
   inputLabel: {
-    fontSize: '0.78rem',
-    fontWeight: '700',
+    fontSize: '0.82rem',
+    fontWeight: '500',
     color: 'var(--ink-secondary)',
   },
   candInput: {
-    padding: '0.6rem 0.75rem',
+    padding: '0.6rem 0.78rem',
     border: '1px solid var(--border-strong)',
-    borderRadius: '6px',
-    fontSize: '0.88rem',
-    outline: 'none',
+    borderRadius: 'var(--radius-sm)',
+    fontSize: '0.92rem',
+    width: '100%',
+    background: 'var(--bg-code)',
+    color: 'var(--ink-primary)',
   },
-
-  // Live CBT Shell
+  sideMeta: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.5rem',
+    paddingTop: '0.85rem',
+    borderTop: '1px solid var(--border-light)',
+  },
+  metaPair: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    fontSize: '0.84rem',
+  },
+  metaKey: {
+    color: 'var(--ink-muted)',
+  },
+  metaMono: {
+    fontFamily: 'var(--font-mono)',
+    fontWeight: '600',
+    color: 'var(--ink-primary)',
+  },
+  metaFree: {
+    fontWeight: '600',
+    color: 'var(--mm-accent)',
+  },
   examShell: {
     minHeight: '100vh',
     display: 'flex',
     flexDirection: 'column',
-    background: 'var(--bg-page)',
+    background: 'transparent',
   },
-  cbtTopBar: {
-    background: 'var(--gov-navy)',
-    color: '#ffffff',
-    padding: '0.7rem 0',
-    borderBottom: '3px solid var(--gov-saffron)',
-    position: 'sticky',
-    top: 0,
-    zIndex: 40,
-  },
-  cbtTopInner: {
+  liveTitleWrap: {
     display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '1rem',
-    flexWrap: 'wrap',
-  },
-  cbtBrand: {
-    display: 'flex',
-    alignItems: 'center',
+    alignItems: 'baseline',
     gap: '0.65rem',
+    minWidth: 0,
+  },
+  liveSubject: {
+    fontSize: '1rem',
     fontWeight: '700',
-    fontSize: '0.92rem',
+    color: 'var(--ink-primary)',
   },
-  cbtExamName: {
-    fontSize: '0.95rem',
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  cbtExamSub: {
-    fontSize: '0.72rem',
-    color: '#bfdbfe',
-    fontWeight: '500',
-  },
-  backLink: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.35rem',
-    fontSize: '0.82rem',
-    fontWeight: '600',
-    color: '#e2e8f0',
-    padding: '0.35rem 0.7rem',
-    borderRadius: '4px',
-    border: '1px solid rgba(255,255,255,0.25)',
+  liveCounter: {
+    fontSize: '0.84rem',
+    fontFamily: 'var(--font-mono)',
+    color: 'var(--ink-muted)',
   },
   topRightGroup: {
     display: 'flex',
     alignItems: 'center',
-    gap: '0.75rem',
+    gap: '0.55rem',
   },
   timerBox: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.4rem 0.85rem',
-    borderRadius: '6px',
+    gap: '0.4rem',
+    padding: '0.38rem 0.78rem',
+    borderRadius: 'var(--radius-sm)',
     border: '1px solid',
-    fontSize: '0.86rem',
+    fontSize: '0.88rem',
   },
   timerDigits: {
-    fontFamily: "'JetBrains Mono', monospace",
-    fontSize: '1rem',
-    letterSpacing: '0.04em',
+    fontFamily: 'var(--font-mono)',
+    fontSize: '0.96rem',
   },
-
   sectionBar: {
-    background: 'var(--bg-surface)',
-    borderBottom: '1px solid var(--border-strong)',
-    padding: '0.6rem 0',
-  },
-  sectionBarInner: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.75rem',
-    flexWrap: 'wrap',
-  },
-  sectionBarLabel: {
-    fontSize: '0.76rem',
-    fontWeight: '800',
-    color: 'var(--ink-muted)',
-    letterSpacing: '0.05em',
+    background: 'rgba(6, 15, 25, 0.55)',
+    borderBottom: '1px solid var(--border-light)',
+    padding: '0.65rem 0',
   },
   sectionTabs: {
     display: 'flex',
     flexWrap: 'wrap',
-    gap: '0.5rem',
+    gap: '0.45rem',
   },
   secTab: {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '0.45rem',
-    padding: '0.42rem 0.85rem',
-    borderRadius: '6px',
+    padding: '0.38rem 0.8rem',
+    borderRadius: 'var(--radius-sm)',
     border: '1px solid var(--border-strong)',
-    background: 'var(--bg-subtle)',
+    background: 'var(--bg-surface)',
     color: 'var(--ink-secondary)',
-    fontSize: '0.83rem',
-    fontWeight: '600',
+    fontSize: '0.84rem',
+    fontWeight: '500',
   },
   secTabActive: {
-    background: 'var(--gov-blue)',
-    color: '#ffffff',
-    borderColor: 'var(--gov-blue)',
-  },
-  secCountPill: {
-    fontSize: '0.72rem',
+    background: 'var(--mm-gold)',
+    color: '#071220',
+    borderColor: 'var(--mm-gold-deep)',
     fontWeight: '700',
-    padding: '0.1rem 0.4rem',
-    borderRadius: '999px',
   },
-
+  secCount: {
+    fontFamily: 'var(--font-mono)',
+    fontSize: '0.76rem',
+    opacity: 0.85,
+  },
   workspace: {
-    padding: '1.25rem',
+    paddingTop: '1.35rem',
+    paddingBottom: '2.5rem',
     flex: 1,
-  },
-  questionColumn: {
-    display: 'flex',
-    flexDirection: 'column',
   },
   questionCard: {
     background: 'var(--bg-surface)',
     border: '1px solid var(--border-strong)',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-md)',
     boxShadow: 'var(--shadow-sm)',
     display: 'flex',
     flexDirection: 'column',
-    minHeight: '480px',
+    minHeight: '440px',
+    minWidth: 0,
   },
   qHeader: {
-    padding: '0.9rem 1.35rem',
-    background: 'var(--bg-subtle)',
-    borderBottom: '1px solid var(--border-strong)',
+    padding: '0.9rem 1.25rem',
+    borderBottom: '1px solid var(--border-light)',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: '0.75rem',
+    gap: '0.6rem',
   },
   qNumTitle: {
-    fontSize: '1.02rem',
-    fontWeight: '800',
-    color: 'var(--gov-navy)',
-  },
-  qOfTotal: {
-    fontWeight: '500',
+    fontSize: '0.9rem',
+    fontWeight: '600',
     color: 'var(--ink-muted)',
-    fontSize: '0.88rem',
   },
   qBadges: {
     display: 'flex',
-    gap: '0.5rem',
+    gap: '0.4rem',
     flexWrap: 'wrap',
   },
-  topicBadge: {
-    fontSize: '0.76rem',
-    fontWeight: '700',
-    background: 'var(--gov-blue-soft)',
-    color: 'var(--gov-blue)',
-    border: '1px solid #bfdbfe',
-    padding: '0.2rem 0.55rem',
+  tierBadge: {
+    fontSize: '0.74rem',
+    fontWeight: '600',
+    padding: '0.18rem 0.52rem',
     borderRadius: '4px',
   },
-  marksBadge: {
-    fontSize: '0.76rem',
-    fontWeight: '700',
-    background: '#f0fdf4',
-    color: 'var(--status-answered)',
-    border: '1px solid #bbf7d0',
-    padding: '0.2rem 0.55rem',
+  topicBadge: {
+    fontSize: '0.74rem',
+    fontWeight: '500',
+    background: 'var(--bg-subtle)',
+    color: 'var(--ink-secondary)',
+    padding: '0.18rem 0.52rem',
     borderRadius: '4px',
   },
   qBody: {
-    padding: '1.5rem 1.35rem',
+    padding: '1.4rem 1.25rem',
     flex: 1,
+    minWidth: 0,
   },
   qPrompt: {
     fontSize: '1.08rem',
     fontWeight: '600',
     color: 'var(--ink-primary)',
-    lineHeight: 1.6,
-    marginBottom: '1.5rem',
+    lineHeight: 1.55,
+    marginBottom: '1.25rem',
+    overflowWrap: 'anywhere',
   },
   optionsList: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '0.75rem',
+    gap: '0.65rem',
   },
   optionRow: {
     display: 'flex',
-    alignItems: 'center',
-    gap: '0.9rem',
+    alignItems: 'flex-start',
+    gap: '0.8rem',
     width: '100%',
-    padding: '0.9rem 1.1rem',
+    minWidth: 0,
+    padding: '0.85rem 1rem',
     border: '1px solid var(--border-strong)',
-    borderRadius: '6px',
-    background: '#ffffff',
+    borderRadius: 'var(--radius-sm)',
+    background: 'var(--bg-subtle)',
     textAlign: 'left',
-    fontSize: '0.95rem',
+    fontSize: '0.94rem',
     color: 'var(--ink-primary)',
     transition: 'border-color 0.15s, background 0.15s',
   },
   optionRowSelected: {
-    background: 'var(--gov-blue-soft)',
-    borderColor: 'var(--gov-blue)',
-    boxShadow: 'inset 0 0 0 1px var(--gov-blue)',
+    background: 'var(--mm-teal-soft)',
+    borderColor: 'var(--mm-gold)',
+    boxShadow: 'inset 0 0 0 1px var(--mm-gold)',
   },
   radioCircle: {
-    width: '28px',
-    height: '28px',
+    width: '26px',
+    height: '26px',
     borderRadius: '50%',
-    background: 'var(--bg-subtle)',
-    border: '1px solid var(--border-strong)',
+    background: 'rgba(255, 255, 255, 0.06)',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: '0.82rem',
+    fontSize: '0.78rem',
     fontWeight: '700',
     color: 'var(--ink-secondary)',
     flexShrink: 0,
+    marginTop: '1px',
   },
   radioCircleSelected: {
-    background: 'var(--gov-blue)',
-    borderColor: 'var(--gov-blue)',
-    color: '#ffffff',
+    background: 'var(--mm-gold)',
+    color: '#071220',
   },
   optionText: {
     flex: 1,
+    minWidth: 0,
     fontWeight: '500',
+    lineHeight: 1.48,
+    overflowWrap: 'anywhere',
   },
   cbtFooterBar: {
-    padding: '1rem 1.35rem',
-    background: 'var(--bg-subtle)',
-    borderTop: '1px solid var(--border-strong)',
+    padding: '0.95rem 1.25rem',
+    borderTop: '1px solid var(--border-light)',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: '0.75rem',
+    gap: '0.65rem',
   },
-  actionGroupLeft: {
+  actionGroup: {
     display: 'flex',
     flexWrap: 'wrap',
-    gap: '0.55rem',
+    gap: '0.45rem',
   },
-  actionGroupRight: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '0.55rem',
-  },
-
-  // Sidebar
   sidebarColumn: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '1rem',
+    gap: '0.8rem',
   },
-  candidateMini: {
-    background: 'var(--bg-surface)',
-    border: '1px solid var(--border-strong)',
-    borderRadius: '8px',
-    padding: '0.85rem 1rem',
+  mobileDrawerBar: {
     display: 'flex',
     alignItems: 'center',
-    gap: '0.75rem',
-    boxShadow: 'var(--shadow-sm)',
+    justifyContent: 'space-between',
+    paddingBottom: '0.5rem',
+    borderBottom: '1px solid var(--border-strong)',
   },
-  candMiniAvatar: {
-    width: '40px',
-    height: '40px',
-    borderRadius: '50%',
-    background: 'var(--gov-blue-soft)',
-    border: '1px solid #bfdbfe',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  candMiniName: {
-    fontSize: '0.92rem',
+  mobileDrawerTitle: {
     fontWeight: '700',
+    fontSize: '0.92rem',
     color: 'var(--ink-primary)',
   },
-  candMiniRoll: {
-    fontFamily: "'JetBrains Mono', monospace",
-    fontSize: '0.76rem',
-    color: 'var(--ink-muted)',
-  },
-  summaryCard: {
-    background: 'var(--bg-surface)',
+  mobileCloseBtn: {
+    width: '32px',
+    height: '32px',
+    borderRadius: '6px',
     border: '1px solid var(--border-strong)',
-    borderRadius: '8px',
-    padding: '0.9rem 1rem',
-    boxShadow: 'var(--shadow-sm)',
-  },
-  summaryTitle: {
-    fontSize: '0.76rem',
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    color: 'var(--gov-navy)',
-    letterSpacing: '0.04em',
-    marginBottom: '0.65rem',
-  },
-  summaryGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(2, 1fr)',
-    gap: '0.55rem',
-    fontSize: '0.8rem',
-    color: 'var(--ink-secondary)',
-  },
-  sumItem: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-  },
-  sumBadge: {
-    minWidth: '24px',
-    height: '22px',
-    padding: '0 0.35rem',
-    borderRadius: '4px',
+    background: 'var(--bg-surface)',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontWeight: '700',
-    fontSize: '0.76rem',
+    color: 'var(--ink-primary)',
   },
   paletteCard: {
     background: 'var(--bg-surface)',
     border: '1px solid var(--border-strong)',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-md)',
     overflow: 'hidden',
     boxShadow: 'var(--shadow-sm)',
   },
-  paletteHeader: {
-    background: 'var(--gov-navy)',
-    color: '#ffffff',
-    padding: '0.65rem 1rem',
-    fontSize: '0.82rem',
-    fontWeight: '700',
+  paletteStats: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    gap: '0.5rem',
+    padding: '0.75rem 1rem',
+    fontSize: '0.78rem',
+    color: 'var(--ink-muted)',
+    borderBottom: '1px solid var(--border-light)',
+    fontFamily: 'var(--font-mono)',
   },
   paletteSections: {
     padding: '0.9rem 1rem',
     display: 'flex',
     flexDirection: 'column',
-    gap: '0.9rem',
-    maxHeight: '360px',
-    overflowY: 'auto',
+    gap: '0.85rem',
   },
   paletteSecBlock: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '0.45rem',
+    gap: '0.4rem',
   },
   paletteSecTitle: {
-    fontSize: '0.74rem',
-    fontWeight: '700',
+    fontSize: '0.75rem',
+    fontWeight: '600',
     color: 'var(--ink-muted)',
-    textTransform: 'uppercase',
   },
   paletteGrid: {
     display: 'grid',
     gridTemplateColumns: 'repeat(5, 1fr)',
-    gap: '0.45rem',
+    gap: '0.4rem',
   },
   paletteBtn: {
     height: '34px',
-    borderRadius: '5px',
+    borderRadius: '6px',
     fontSize: '0.82rem',
-    fontWeight: '700',
+    fontWeight: '600',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1268,76 +1270,44 @@ const styles = {
   },
   submitWrap: {
     padding: '0.9rem 1rem',
-    borderTop: '1px solid var(--border-strong)',
-    background: 'var(--bg-subtle)',
+    borderTop: '1px solid var(--border-light)',
   },
-
-  // Modal
   modalOverlay: {
     position: 'fixed',
     inset: 0,
-    background: 'rgba(15, 23, 42, 0.6)',
+    background: 'rgba(23, 26, 31, 0.45)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     padding: '1rem',
-    zIndex: 100,
+    zIndex: 120,
   },
   modalCard: {
-    background: '#ffffff',
-    borderRadius: '8px',
-    maxWidth: '520px',
+    background: 'var(--bg-surface)',
+    borderRadius: 'var(--radius-md)',
+    padding: '1.5rem',
     width: '100%',
-    overflow: 'hidden',
+    maxWidth: '420px',
     boxShadow: 'var(--shadow-lg)',
-    border: '1px solid var(--border-strong)',
-  },
-  modalHeader: {
-    background: 'var(--bg-subtle)',
-    borderBottom: '1px solid var(--border-strong)',
-    padding: '1rem 1.25rem',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.6rem',
-    fontWeight: '800',
-    color: 'var(--gov-navy)',
-  },
-  modalBody: {
-    padding: '1.25rem',
     display: 'flex',
     flexDirection: 'column',
-    gap: '1rem',
+    gap: '0.85rem',
+  },
+  modalTitle: {
+    fontSize: '1.15rem',
+    fontWeight: '700',
+    color: 'var(--ink-primary)',
   },
   modalText: {
     fontSize: '0.92rem',
     color: 'var(--ink-secondary)',
-    lineHeight: 1.55,
-  },
-  modalTable: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    textAlign: 'center',
-    fontSize: '0.84rem',
-  },
-  mTh: {
-    background: 'var(--gov-navy)',
-    color: '#ffffff',
-    padding: '0.5rem 0.35rem',
-    fontWeight: '600',
-    border: '1px solid var(--gov-navy)',
-  },
-  mTd: {
-    padding: '0.6rem 0.35rem',
-    border: '1px solid var(--border-strong)',
-    fontWeight: '600',
+    lineHeight: 1.5,
   },
   modalActions: {
-    padding: '0.9rem 1.25rem',
-    background: 'var(--bg-subtle)',
-    borderTop: '1px solid var(--border-strong)',
     display: 'flex',
     justifyContent: 'flex-end',
-    gap: '0.75rem',
+    gap: '0.6rem',
+    marginTop: '0.35rem',
   },
 };
 

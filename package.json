@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs && node tests/e2e.spec.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.32.0",
@@ -16,10 +17,9 @@
     "react-router-dom": "^7.18.2"
   },
   "devDependencies": {
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.4",
     "oxlint": "^1.75.0",
+    "playwright": "^1.66.1",
     "vite": "^8.2.0"
   }
 }

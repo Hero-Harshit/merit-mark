@@ -4,6 +4,7 @@ const Button = ({
   children,
   variant = 'primary',
   size = 'md',
+  type = 'button',
   onClick,
   disabled,
   className = '',
@@ -12,41 +13,26 @@ const Button = ({
   ...props
 }) => {
   const sizeStyles = {
-    sm: { padding: '0.45rem 0.9rem', fontSize: '0.85rem' },
-    md: { padding: '0.65rem 1.25rem', fontSize: '0.925rem' },
-    lg: { padding: '0.85rem 1.6rem', fontSize: '1rem' },
+    sm: { padding: '0.45rem 0.9rem', fontSize: '0.84rem', minHeight: '36px' },
+    md: { padding: '0.62rem 1.2rem', fontSize: '0.92rem', minHeight: '42px' },
+    lg: { padding: '0.8rem 1.5rem', fontSize: '0.96rem', minHeight: '46px' },
   };
 
   const variantStyles = {
     primary: {
-      background: 'var(--gov-navy)',
-      color: '#ffffff',
-      border: '1px solid var(--gov-navy)',
-    },
-    blue: {
-      background: 'var(--gov-blue)',
-      color: '#ffffff',
-      border: '1px solid var(--gov-blue)',
+      background: 'var(--mm-gold)',
+      color: '#071220',
+      border: '1px solid var(--mm-gold-deep)',
     },
     success: {
       background: 'var(--status-answered)',
       color: '#ffffff',
-      border: '1px solid var(--status-answered)',
-    },
-    purple: {
-      background: 'var(--status-review)',
-      color: '#ffffff',
-      border: '1px solid var(--status-review)',
+      border: '1px solid rgba(126, 226, 163, 0.45)',
     },
     secondary: {
-      background: '#ffffff',
+      background: 'var(--bg-surface)',
       color: 'var(--ink-primary)',
       border: '1px solid var(--border-strong)',
-    },
-    danger: {
-      background: '#fef2f2',
-      color: 'var(--error)',
-      border: '1px solid #fecaca',
     },
     ghost: {
       background: 'transparent',
@@ -55,29 +41,38 @@ const Button = ({
     },
   };
 
+  const variantClass =
+    variant === 'primary'
+      ? 'mm-btn-primary'
+      : variant === 'secondary'
+        ? 'mm-btn-secondary'
+        : '';
+
   const combinedStyle = {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
     gap: '0.45rem',
     fontWeight: '600',
-    borderRadius: '6px',
-    transition: 'all 0.15s ease',
+    lineHeight: 1.2,
+    borderRadius: 'var(--radius-sm)',
+    transition: 'background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease',
     cursor: disabled ? 'not-allowed' : 'pointer',
-    opacity: disabled ? 0.55 : 1,
+    opacity: disabled ? 0.45 : 1,
     width: fullWidth ? '100%' : 'auto',
     whiteSpace: 'nowrap',
-    ...sizeStyles[size],
+    ...(sizeStyles[size] || sizeStyles.md),
     ...(variantStyles[variant] || variantStyles.primary),
     ...style,
   };
 
   return (
     <button
+      type={type}
       style={combinedStyle}
       onClick={onClick}
       disabled={disabled}
-      className={className}
+      className={`${variantClass} ${className}`.trim()}
       {...props}
     >
       {children}

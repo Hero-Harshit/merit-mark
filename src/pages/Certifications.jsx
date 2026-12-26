@@ -1,63 +1,59 @@
 import React, { useState } from 'react';
-import { Search, Filter } from 'lucide-react';
-import CertificationCard from '../components/CertificationCard';
-import { certifications, categories } from '../data/certifications';
+import { Search } from 'lucide-react';
+import SubjectCard from '../components/SubjectCard';
+import { subjects, SUBJECT_CATEGORIES } from '../data/subjects';
+import Button from '../components/Button';
 
 const Certifications = () => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState('All Examinations');
+  const [activeCategory, setActiveCategory] = useState('All');
 
-  const filteredCerts = certifications.filter((cert) => {
+  const filteredSubjects = subjects.filter((subject) => {
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
-      cert.title.toLowerCase().includes(q) ||
-      cert.code.toLowerCase().includes(q) ||
-      cert.description.toLowerCase().includes(q);
+      subject.name.toLowerCase().includes(q) ||
+      subject.title.toLowerCase().includes(q) ||
+      subject.description.toLowerCase().includes(q);
     const matchesCategory =
-      activeCategory === 'All Examinations' || cert.category === activeCategory;
+      activeCategory === 'All' || subject.category === activeCategory;
     return matchesSearch && matchesCategory;
   });
 
   return (
     <div className="animate-fade-in portal-container" style={styles.container}>
-      {/* Page Banner */}
-      <div style={styles.headerCard}>
-        <div>
-          <div style={styles.kicker}>EXAMINATION DIRECTORY • SESSION 2026–27</div>
-          <h1 style={styles.title}>Notified Examinations &amp; Mock Tests</h1>
-          <p style={styles.subtitle}>
-            Select an active Computer-Based Test (CBT) paper below to review syllabus details or begin the examination.
-          </p>
-        </div>
+      <div style={styles.header}>
+        <h1 style={styles.title}>Tests</h1>
+        <p style={styles.subtitle}>
+          12 free tests. 30 questions, 30 minutes each. Pass mark: 50%.
+        </p>
       </div>
 
-      {/* Filter & Search Bar */}
-      <div style={styles.filterPanel}>
+      <div style={styles.controls}>
         <div style={styles.searchWrap}>
-          <Search size={18} style={styles.searchIcon} />
+          <Search size={17} style={styles.searchIcon} aria-hidden="true" />
           <input
-            type="text"
-            placeholder="Search by paper code (e.g. MM-HTML-101) or subject..."
+            type="search"
+            aria-label="Search tests"
+            placeholder="Search subjects..."
             style={styles.searchInput}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
 
-        <div style={styles.categoriesRow}>
-          <span style={styles.filterLabel}>
-            <Filter size={14} /> Subject Filter:
-          </span>
-          {categories.map((cat) => {
+        <div style={styles.tabsRow} role="group" aria-label="Filter by category">
+          {SUBJECT_CATEGORIES.map((cat) => {
             const active = activeCategory === cat;
             return (
               <button
                 key={cat}
+                type="button"
                 onClick={() => setActiveCategory(cat)}
+                className={active ? undefined : 'nav-item-link'}
                 style={{
-                  ...styles.catBtn,
-                  ...(active ? styles.catBtnActive : {}),
+                  ...styles.tabBtn,
+                  ...(active ? styles.tabBtnActive : {}),
                 }}
               >
                 {cat}
@@ -67,25 +63,25 @@ const Certifications = () => {
         </div>
       </div>
 
-      <div style={styles.resultCount}>
-        Showing <strong>{filteredCerts.length}</strong> notified{' '}
-        {filteredCerts.length === 1 ? 'examination' : 'examinations'}
-      </div>
-
-      {filteredCerts.length > 0 ? (
-        <div style={styles.grid}>
-          {filteredCerts.map((cert) => (
-            <CertificationCard key={cert.id} cert={cert} />
+      {filteredSubjects.length > 0 ? (
+        <div className="subjects-grid">
+          {filteredSubjects.map((subject) => (
+            <SubjectCard key={subject.id} subject={subject} />
           ))}
         </div>
       ) : (
         <div style={styles.emptyBox}>
-          <h3 style={styles.emptyTitle}>No Matching Examination Found</h3>
-          <p style={styles.emptyText}>
-            {searchQuery
-              ? 'No examination matches your search query. Try clearing the search box.'
-              : 'Examinations under this subject category will be notified in upcoming sessions.'}
-          </p>
+          <p style={styles.emptyText}>No subjects match that search.</p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setSearchQuery('');
+              setActiveCategory('All');
+            }}
+          >
+            Show all subjects
+          </Button>
         </div>
       )}
     </div>
@@ -94,120 +90,91 @@ const Certifications = () => {
 
 const styles = {
   container: {
-    padding: '2rem 1.25rem 3.5rem',
+    paddingTop: '2.5rem',
+    paddingBottom: '4rem',
     display: 'flex',
     flexDirection: 'column',
-    gap: '1.5rem',
+    gap: '1.75rem',
   },
-  headerCard: {
-    background: 'var(--bg-surface)',
-    border: '1px solid var(--border-strong)',
-    borderLeft: '5px solid var(--gov-navy)',
-    borderRadius: '8px',
-    padding: '1.5rem 1.75rem',
-    boxShadow: 'var(--shadow-sm)',
-  },
-  kicker: {
-    fontSize: '0.75rem',
-    fontWeight: '700',
-    color: 'var(--gov-blue)',
-    letterSpacing: '0.06em',
-    marginBottom: '0.3rem',
+  header: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.4rem',
   },
   title: {
-    fontSize: '1.75rem',
-    fontWeight: '800',
-    color: 'var(--gov-navy)',
-    marginBottom: '0.35rem',
+    fontFamily: 'var(--font-serif)',
+    fontSize: 'clamp(1.9rem, 3.5vw, 2.5rem)',
+    fontWeight: '700',
+    color: 'var(--ink-primary)',
+    letterSpacing: '-0.02em',
   },
   subtitle: {
-    fontSize: '0.95rem',
+    fontSize: '1rem',
     color: 'var(--ink-secondary)',
   },
-  filterPanel: {
-    background: 'var(--bg-surface)',
-    border: '1px solid var(--border-strong)',
-    borderRadius: '8px',
-    padding: '1.15rem 1.25rem',
+  controls: {
     display: 'flex',
-    flexDirection: 'column',
-    gap: '1rem',
-    boxShadow: 'var(--shadow-sm)',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: '0.85rem',
   },
   searchWrap: {
     position: 'relative',
+    flex: '1 1 260px',
+    maxWidth: '360px',
   },
   searchIcon: {
     position: 'absolute',
-    left: '0.95rem',
+    left: '0.85rem',
     top: '50%',
     transform: 'translateY(-50%)',
     color: 'var(--ink-muted)',
+    pointerEvents: 'none',
   },
   searchInput: {
     width: '100%',
-    padding: '0.75rem 1rem 0.75rem 2.65rem',
+    padding: '0.6rem 0.9rem 0.6rem 2.4rem',
     border: '1px solid var(--border-strong)',
-    borderRadius: '6px',
-    fontSize: '0.94rem',
+    borderRadius: 'var(--radius-sm)',
+    fontSize: '0.92rem',
     color: 'var(--ink-primary)',
-    background: 'var(--bg-subtle)',
-    outline: 'none',
+    background: 'var(--bg-code)',
   },
-  categoriesRow: {
+  tabsRow: {
     display: 'flex',
-    alignItems: 'center',
     flexWrap: 'wrap',
-    gap: '0.5rem',
+    gap: '0.4rem',
   },
-  filterLabel: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.35rem',
-    fontSize: '0.82rem',
-    fontWeight: '700',
-    color: 'var(--ink-muted)',
-    marginRight: '0.35rem',
-  },
-  catBtn: {
-    padding: '0.4rem 0.9rem',
-    borderRadius: '6px',
+  tabBtn: {
+    padding: '0.44rem 0.9rem',
+    borderRadius: 'var(--radius-sm)',
     border: '1px solid var(--border-strong)',
-    background: '#ffffff',
+    background: 'var(--bg-surface)',
     color: 'var(--ink-secondary)',
-    fontSize: '0.84rem',
-    fontWeight: '600',
+    fontSize: '0.86rem',
+    fontWeight: '500',
   },
-  catBtnActive: {
-    background: 'var(--gov-navy)',
-    color: '#ffffff',
-    borderColor: 'var(--gov-navy)',
-  },
-  resultCount: {
-    fontSize: '0.88rem',
-    color: 'var(--ink-muted)',
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
-    gap: '1.25rem',
+  tabBtnActive: {
+    background: 'var(--mm-gold)',
+    color: '#071220',
+    borderColor: 'var(--mm-gold-deep)',
+    fontWeight: '700',
   },
   emptyBox: {
     background: 'var(--bg-surface)',
     border: '1px dashed var(--border-strong)',
-    borderRadius: '8px',
-    padding: '3rem 1.5rem',
+    borderRadius: 'var(--radius-md)',
+    padding: '2.5rem 1.5rem',
     textAlign: 'center',
-  },
-  emptyTitle: {
-    fontSize: '1.15rem',
-    fontWeight: '700',
-    color: 'var(--gov-navy)',
-    marginBottom: '0.4rem',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '0.9rem',
   },
   emptyText: {
-    fontSize: '0.92rem',
-    color: 'var(--ink-muted)',
+    fontSize: '0.95rem',
+    color: 'var(--ink-secondary)',
   },
 };
 

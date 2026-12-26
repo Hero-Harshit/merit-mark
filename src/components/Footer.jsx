@@ -1,34 +1,60 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { subjects } from '../data/subjects';
 
 const Footer = () => {
   const location = useLocation();
   const hideShell =
-    location.pathname.startsWith('/certificate') ||
-    location.pathname.startsWith('/assessment');
+    location.pathname === '/certificate' ||
+    location.pathname.startsWith('/certificate/') ||
+    location.pathname.startsWith('/assessment/');
 
   if (hideShell) return null;
 
   return (
     <footer style={styles.footer} className="no-print">
       <div className="portal-container">
-        <div style={styles.top}>
-          <div>
-            <div style={styles.brand}>MERIT MARK EXAMINATION BOARD</div>
+        <div style={styles.topRow}>
+          <div style={styles.brandBlock}>
+            <Link to="/" style={styles.brandRow}>
+              <img
+                src="/merit-mark-logo.png"
+                alt="Merit Mark logo"
+                width={30}
+                height={30}
+                style={styles.brandLogo}
+              />
+              <span style={styles.brand}>Merit Mark</span>
+            </Link>
             <p style={styles.tagline}>
-              Standardized Computer-Based Testing (CBT) &amp; Technical Skill Assessment Portal
+              Free online tests and study guides for students.
             </p>
           </div>
-          <div style={styles.links}>
-            <Link to="/" style={styles.link}>Portal Home</Link>
-            <Link to="/certifications" style={styles.link}>Exam Directory</Link>
-            <Link to="/course/html" style={styles.link}>HTML5 Syllabus</Link>
-            <Link to="/assessment/html" style={styles.link}>Start CBT Mock Test</Link>
+
+          <div className="footer-links-area">
+            <div style={styles.linkGroup}>
+              <Link to="/" style={styles.link} className="text-link-hover">Home</Link>
+              <Link to="/assessments" style={styles.link} className="text-link-hover">Tests</Link>
+              <Link to="/resources" style={styles.link} className="text-link-hover">Free Resources</Link>
+            </div>
+            <div style={styles.subjectRow}>
+              {subjects.map((subject) => (
+                <Link
+                  key={subject.id}
+                  to={subject.assessmentPath}
+                  style={styles.subjectLink}
+                  className="text-link-hover"
+                >
+                  {subject.name}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
-        <div style={styles.bottom}>
-          <span>© {new Date().getFullYear()} Merit Mark Examination Board. All Rights Reserved.</span>
-          <span>Best viewed in 1280×720 or higher resolution • CBT Mock Environment</span>
+
+        <div style={styles.bottomRow}>
+          <span>© 2027 Merit Mark</span>
+          <span>100% free. Pass mark: 50%.</span>
         </div>
       </div>
     </footer>
@@ -37,50 +63,77 @@ const Footer = () => {
 
 const styles = {
   footer: {
-    background: 'var(--gov-navy-dark)',
-    color: '#cbd5e1',
+    background: 'rgba(5, 13, 24, 0.72)',
+    borderTop: '1px solid rgba(212, 178, 95, 0.18)',
     marginTop: 'auto',
-    padding: '2.25rem 0 1.5rem',
-    borderTop: '4px solid var(--gov-saffron)',
+    padding: '2.25rem 0 1.65rem',
   },
-  top: {
+  topRow: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     flexWrap: 'wrap',
     gap: '1.5rem',
     paddingBottom: '1.5rem',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.12)',
+    borderBottom: '1px solid var(--border-light)',
+  },
+  brandBlock: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.4rem',
+  },
+  brandRow: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '0.55rem',
+    width: 'fit-content',
+  },
+  brandLogo: {
+    width: '30px',
+    height: '30px',
+    borderRadius: '6px',
+    objectFit: 'cover',
+    display: 'block',
+    flexShrink: 0,
+    border: '1px solid rgba(212, 178, 95, 0.28)',
   },
   brand: {
-    fontSize: '1rem',
+    fontSize: '1.02rem',
     fontWeight: '700',
-    color: '#ffffff',
-    letterSpacing: '0.04em',
-    marginBottom: '0.35rem',
+    color: 'var(--mm-gold-bright)',
+    letterSpacing: '0.02em',
   },
   tagline: {
-    fontSize: '0.84rem',
-    color: '#94a3b8',
+    fontSize: '0.88rem',
+    color: 'var(--ink-muted)',
   },
-  links: {
+  linkGroup: {
     display: 'flex',
     flexWrap: 'wrap',
     gap: '1.25rem',
   },
   link: {
-    fontSize: '0.86rem',
-    color: '#e2e8f0',
-    fontWeight: '500',
+    fontSize: '0.88rem',
+    fontWeight: '600',
+    color: 'var(--ink-primary)',
   },
-  bottom: {
-    paddingTop: '1.1rem',
+  subjectRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '0.85rem',
+  },
+  subjectLink: {
+    fontSize: '0.82rem',
+    color: 'var(--ink-muted)',
+  },
+  bottomRow: {
+    paddingTop: '1.15rem',
     display: 'flex',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
-    gap: '0.75rem',
-    fontSize: '0.78rem',
-    color: '#94a3b8',
+    gap: '0.5rem',
+    fontSize: '0.8rem',
+    color: 'var(--ink-muted)',
   },
 };
 

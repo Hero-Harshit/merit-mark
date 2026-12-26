@@ -1,0 +1,351 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { SUBJECT_IDS, subjects, getSubjectById } from '../src/data/subjects.js';
+import { QUESTIONS_BY_SUBJECT, getQuestionsForSubject } from '../src/data/questions/index.js';
+import { STUDY_GUIDES_BY_SUBJECT, getStudyGuide } from '../src/data/studyGuides/index.js';
+import { PASS_RATIO, isPassing, calculateGrade, evaluateAttempt } from '../src/utils/grading.js';
+import {
+  generateCredentialId,
+  generateRollNumber,
+  formatCompletionDate,
+  formatCompletionTime,
+} from '../src/utils/credential.js';
+import { buildCertificateFilename } from '../src/utils/certificateGenerator.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
+
+const TEXT_EXTENSIONS = new Set([
+  '.html',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.ts',
+  '.tsx',
+  '.css',
+  '.json',
+  '.svg',
+]);
+
+const collectTextFiles = (dirPath) => {
+  const results = [];
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectTextFiles(fullPath));
+    } else if (TEXT_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
+      results.push(fullPath);
+    }
+  }
+  return results;
+};
+
+const SOURCE_FILES = [
+  path.join(ROOT_DIR, 'index.html'),
+  ...collectTextFiles(path.join(ROOT_DIR, 'src')),
+];
+
+test('Branding & Copy Integrity: zero occurrences of "mock" or "dummy" in index.html and src/**', () => {
+  const hits = [];
+  for (const filePath of SOURCE_FILES) {
+    const content = fs.readFileSync(filePath, 'utf8');
+    const mockMatch = content.match(/mock/i);
+    const dummyMatch = content.match(/dummy/i);
+    if (mockMatch) {
+      hits.push(`${path.relative(ROOT_DIR, filePath)} matched "mock": ${mockMatch[0]}`);
+    }
+    if (dummyMatch) {
+      hits.push(`${path.relative(ROOT_DIR, filePath)} matched "dummy": ${dummyMatch[0]}`);
+    }
+  }
+  assert.deepEqual(hits, [], `Found forbidden wording:\n${hits.join('\n')}`);
+});
+
+test('Typography Integrity: zero em dashes in index.html and src/**', () => {
+  const emDashRegex = /\u2014|&mdash;|&#8212;|&#x2014;/i;
+  const hits = [];
+  for (const filePath of SOURCE_FILES) {
+    const content = fs.readFileSync(filePath, 'utf8');
+    const lines = content.split(/\r?\n/);
+    lines.forEach((line, idx) => {
+      if (emDashRegex.test(line)) {
+        hits.push(`${path.relative(ROOT_DIR, filePath)}:${idx + 1}: ${line.trim()}`);
+      }
+    });
+  }
+  assert.deepEqual(hits, [], `Found em dashes:\n${hits.join('\n')}`);
+});
+
+test('Free Access Integrity: zero monetization or paywall patterns in index.html and src/**', () => {
+  const commonPatterns = [
+    { name: 'paywall', regex: /paywall/i },
+    { name: 'buy now', regex: /buy\s+now/i },
+    { name: 'credit card', regex: /credit\s+card/i },
+    { name: 'pricing', regex: /pricing/i },
+    { name: 'subscription fee', regex: /subscription\s+fee/i },
+    { name: 'dollar amount', regex: /\$\d+/ },
+  ];
+
+  const gitContentFiles = new Set([
+    path.normalize('src/data/questions/git.js'),
+    path.normalize('src/data/studyGuides/git.js'),
+  ]);
+
+  const hits = [];
+  for (const filePath of SOURCE_FILES) {
+    const relPath = path.normalize(path.relative(ROOT_DIR, filePath));
+    const content = fs.readFileSync(filePath, 'utf8');
+
+    for (const { name, regex } of commonPatterns) {
+      const match = content.match(regex);
+      if (match) {
+        hits.push(`${relPath} matched ${name}: ${match[0]}`);
+      }
+    }
+
+    // Check "checkout" in UI/code/non-Git content, and payment-context checkout in Git content
+    const checkoutRegex = gitContentFiles.has(relPath)
+      ? /checkout\s*(page|cart|flow|payment|price|session|now)/i
+      : /\bcheckout\b/i;
+    const checkoutMatch = content.match(checkoutRegex);
+    if (checkoutMatch) {
+      hits.push(`${relPath} matched checkout: ${checkoutMatch[0]}`);
+    }
+  }
+
+  assert.deepEqual(hits, [], `Found monetization/paywall pattern:\n${hits.join('\n')}`);
+});
+
+test('Subjects Registry: all 12 canonical subjects configured with 30 Qs, 30 mins, and minPassCorrect 15', () => {
+  const expectedIds = [
+    'html',
+    'css',
+    'javascript',
+    'react',
+    'node',
+    'python',
+    'java',
+    'sql',
+    'git',
+    'os',
+    'networks',
+    'cloud',
+  ];
+  assert.deepEqual(SUBJECT_IDS, expectedIds);
+  assert.equal(subjects.length, 12);
+
+  for (const id of expectedIds) {
+    const subject = getSubjectById(id);
+    assert.ok(subject, `Missing subject ${id}`);
+    assert.equal(subject.id, id);
+    assert.equal(subject.questionCount, 30);
+    assert.equal(subject.durationMinutes, 30);
+    assert.equal(subject.passThresholdPercent, 50);
+    assert.equal(subject.minPassCorrect, 15);
+    assert.equal(subject.assessmentPath, `/assessment/${id}`);
+    assert.equal(subject.resourcePath, `/resources/${id}`);
+    assert.equal(subject.tiers.length, 3);
+    assert.deepEqual(
+      subject.tiers.map((t) => [t.id, t.count]),
+      [
+        ['TIER-1', 10],
+        ['TIER-2', 10],
+        ['TIER-3', 10],
+      ]
+    );
+  }
+
+  assert.equal(getSubjectById('PYTHON')?.id, 'python');
+  assert.equal(getSubjectById('unknown'), null);
+  assert.equal(getSubjectById(''), null);
+});
+
+test('Question Banks: 12 subjects x 30 questions (360 total), strict 10/10/10 tier split, valid options & answers', () => {
+  const expectedIds = [
+    'html',
+    'css',
+    'javascript',
+    'react',
+    'node',
+    'python',
+    'java',
+    'sql',
+    'git',
+    'os',
+    'networks',
+    'cloud',
+  ];
+  assert.deepEqual(Object.keys(QUESTIONS_BY_SUBJECT).sort(), [...expectedIds].sort());
+
+  let totalCount = 0;
+
+  for (const subjectId of expectedIds) {
+    const bank = getQuestionsForSubject(subjectId);
+    assert.ok(Array.isArray(bank), `Question bank missing for ${subjectId}`);
+    assert.equal(bank.length, 30, `Expected 30 questions for ${subjectId}`);
+    totalCount += bank.length;
+
+    const seenIds = new Set();
+    const seenPrompts = new Set();
+    const tierCounts = { 'TIER-1': 0, 'TIER-2': 0, 'TIER-3': 0 };
+    const diffCounts = { easy: 0, medium: 0, hard: 0 };
+
+    for (const q of bank) {
+      assert.equal(typeof q.id, 'number');
+      assert.ok(q.id >= 1 && q.id <= 30, `${subjectId} invalid id ${q.id}`);
+      assert.ok(!seenIds.has(q.id), `${subjectId} duplicate id ${q.id}`);
+      seenIds.add(q.id);
+
+      assert.equal(typeof q.question, 'string');
+      const normalizedPrompt = q.question.trim().toLowerCase();
+      assert.ok(normalizedPrompt.length > 10, `${subjectId} Q${q.id} prompt too short`);
+      assert.ok(!seenPrompts.has(normalizedPrompt), `${subjectId} duplicate prompt at Q${q.id}`);
+      seenPrompts.add(normalizedPrompt);
+
+      assert.ok(tierCounts[q.sectionId] !== undefined, `${subjectId} Q${q.id} bad sectionId ${q.sectionId}`);
+      tierCounts[q.sectionId] += 1;
+
+      assert.ok(diffCounts[q.difficulty] !== undefined, `${subjectId} Q${q.id} bad difficulty ${q.difficulty}`);
+      diffCounts[q.difficulty] += 1;
+
+      if (q.sectionId === 'TIER-1') assert.equal(q.difficulty, 'easy');
+      if (q.sectionId === 'TIER-2') assert.equal(q.difficulty, 'medium');
+      if (q.sectionId === 'TIER-3') assert.equal(q.difficulty, 'hard');
+
+      assert.ok(Array.isArray(q.options) && q.options.length === 4, `${subjectId} Q${q.id} must have 4 options`);
+      const trimmedOpts = q.options.map((opt) => {
+        assert.equal(typeof opt, 'string');
+        assert.ok(opt.trim().length > 0, `${subjectId} Q${q.id} has empty option`);
+        assert.ok(!/\(correct\)/i.test(opt), `${subjectId} Q${q.id} leaks "(Correct)" in option`);
+        return opt.trim();
+      });
+      assert.equal(new Set(trimmedOpts).size, 4, `${subjectId} Q${q.id} options must be distinct`);
+
+      assert.ok(
+        q.options.includes(q.correctAnswer),
+        `${subjectId} Q${q.id} correctAnswer must exactly match one option`
+      );
+      assert.equal(typeof q.explanation, 'string');
+      assert.ok(q.explanation.trim().length > 10, `${subjectId} Q${q.id} explanation missing`);
+    }
+
+    assert.deepEqual(tierCounts, { 'TIER-1': 10, 'TIER-2': 10, 'TIER-3': 10 });
+    assert.deepEqual(diffCounts, { easy: 10, medium: 10, hard: 10 });
+  }
+
+  assert.equal(totalCount, 360);
+  assert.equal(getQuestionsForSubject('nonexistent'), null);
+});
+
+test('Study Guides: barrel index and all 12 study guides have complete modules, examples, and quick reference', () => {
+  assert.deepEqual(Object.keys(STUDY_GUIDES_BY_SUBJECT).sort(), [...SUBJECT_IDS].sort());
+  assert.equal(getStudyGuide('unknown'), null);
+  assert.equal(getStudyGuide(''), null);
+
+  for (const subjectId of SUBJECT_IDS) {
+    const guide = getStudyGuide(subjectId);
+    assert.ok(guide, `Missing study guide for ${subjectId}`);
+    assert.equal(guide, STUDY_GUIDES_BY_SUBJECT[subjectId]);
+    assert.equal(guide.subjectId, subjectId);
+    assert.equal(typeof guide.title, 'string');
+    assert.ok(guide.title.trim().length > 0);
+    assert.equal(typeof guide.overview, 'string');
+    assert.ok(guide.overview.trim().length > 20);
+    assert.ok(guide.estimatedReadMinutes > 0);
+
+    assert.ok(Array.isArray(guide.modules) && guide.modules.length >= 3);
+    const tiers = guide.modules.map((m) => m.tier);
+    assert.ok(tiers.includes('Foundation'), `${subjectId} missing Foundation module`);
+    assert.ok(tiers.includes('Intermediate'), `${subjectId} missing Intermediate module`);
+    assert.ok(tiers.includes('Advanced'), `${subjectId} missing Advanced module`);
+
+    for (const mod of guide.modules) {
+      assert.ok(mod.id && mod.title && mod.summary);
+      assert.ok(Array.isArray(mod.keyConcepts) && mod.keyConcepts.length >= 2);
+      for (const concept of mod.keyConcepts) {
+        assert.ok(concept.term?.trim() && concept.description?.trim());
+      }
+      assert.ok(Array.isArray(mod.codeExamples) && mod.codeExamples.length >= 1);
+      for (const example of mod.codeExamples) {
+        assert.ok(example.title?.trim() && example.code?.trim());
+      }
+    }
+
+    assert.ok(Array.isArray(guide.quickReference) && guide.quickReference.length >= 5);
+    for (const row of guide.quickReference) {
+      assert.ok(row.item?.trim() && row.syntax?.trim() && row.description?.trim());
+    }
+  }
+});
+
+test('Grading Utility: >= 50% threshold (14/30 fails, 15/30 passes) & grade boundaries', () => {
+  assert.equal(PASS_RATIO, 0.5);
+
+  assert.equal(isPassing(0, 0, 30), false);
+  assert.equal(isPassing((14 / 30) * 100, 14, 30), false);
+  assert.equal(isPassing(50, 15, 30), true);
+  assert.equal(isPassing(53.3333, 16, 30), true);
+  assert.equal(isPassing(100, 30, 30), true);
+
+  assert.equal(isPassing(49.99), false);
+  assert.equal(isPassing(50), true);
+
+  assert.equal(calculateGrade(0), 'F');
+  assert.equal(calculateGrade((14 / 30) * 100), 'F');
+  assert.equal(calculateGrade(49.99), 'F');
+  assert.equal(calculateGrade(50), 'D');
+  assert.equal(calculateGrade((15 / 30) * 100), 'D');
+  assert.equal(calculateGrade((16 / 30) * 100), 'D');
+  assert.equal(calculateGrade(60), 'C');
+  assert.equal(calculateGrade(70), 'B');
+  assert.equal(calculateGrade(80), 'A');
+  assert.equal(calculateGrade(90), 'O');
+  assert.equal(calculateGrade(100), 'O');
+
+  const pyQuestions = getQuestionsForSubject('python');
+  const fourteenCorrect = {};
+  pyQuestions.forEach((q, idx) => {
+    fourteenCorrect[q.id] =
+      idx < 14
+        ? q.correctAnswer
+        : q.options.find((opt) => opt !== q.correctAnswer);
+  });
+  const failEval = evaluateAttempt(pyQuestions, fourteenCorrect);
+  assert.equal(failEval.correctCount, 14);
+  assert.equal(failEval.attemptedCount, 30);
+  assert.equal(failEval.passed, false);
+  assert.equal(failEval.grade, 'F');
+
+  const fifteenCorrect = { ...fourteenCorrect };
+  fifteenCorrect[pyQuestions[14].id] = pyQuestions[14].correctAnswer;
+  const passEval = evaluateAttempt(pyQuestions, fifteenCorrect);
+  assert.equal(passEval.correctCount, 15);
+  assert.equal(passEval.passed, true);
+  assert.equal(passEval.grade, 'D');
+});
+
+test('Credential & Certificate Filename Helpers', () => {
+  const credId = generateCredentialId('MM-PY-102');
+  assert.match(credId, /^MM-PY-[A-Z0-9]{6}$/);
+
+  const roll = generateRollNumber();
+  assert.match(roll, /^MM27-\d{6}$/);
+
+  const fixedDate = new Date('2026-12-26T19:45:12Z');
+  assert.ok(formatCompletionDate(fixedDate).length > 5);
+  assert.ok(formatCompletionTime(fixedDate).length > 5);
+
+  assert.equal(
+    buildCertificateFilename('Aarav Sharma', 'Python'),
+    'MeritMark-Certificate-Python-Aarav-Sharma.png'
+  );
+  assert.equal(
+    buildCertificateFilename('  Jane O\'Connor  ', 'Node.js'),
+    'MeritMark-Certificate-Node-js-Jane-O-Connor.png'
+  );
+});
