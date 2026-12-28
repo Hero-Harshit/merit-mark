@@ -378,7 +378,7 @@ export const pythonQuestions = [
     difficulty: 'hard',
     difficultyLabel: 'Extremely Hard',
     topic: 'Asyncio & Concurrency Internals',
-    question: 'In CPython, what happens if an async def coroutine executes a synchronous CPU-heavy loop (for _ in range(10**8): ...) without awaiting inside an asyncio event loop?',
+    question: 'In CPython, what happens if an `async def` coroutine executes a synchronous CPU-heavy loop (`for _ in range(10**8): ...`) without awaiting inside an `asyncio` event loop?',
     options: [
       'The event loop automatically preempts the coroutine every 5 ms using the GIL check interval',
       'The coroutine blocks the entire event loop thread until the loop finishes, starving all other scheduled tasks',
@@ -435,7 +435,7 @@ export const pythonQuestions = [
       'Python wraps the int inside a Foo instance first'
     ],
     correctAnswer: 'Foo.__init__ is NOT called at all',
-    explanation: 'type.__call__ executes obj = cls.__new__(cls, *args, **kwargs), and invokes obj.__init__(*args, **kwargs) only if isinstance(obj, cls) is true.'
+    explanation: '`type.__call__` executes `obj = cls.__new__(cls, *args, **kwargs)`, and invokes `obj.__init__(*args, **kwargs)` only if `isinstance(obj, cls)` is true.'
   },
   {
     id: 28,

@@ -144,77 +144,77 @@ const Certificate = () => {
               <span className="cert-corner cert-corner-bl" aria-hidden="true" />
               <span className="cert-corner cert-corner-br" aria-hidden="true" />
 
-              <div style={styles.header}>
-                <span style={styles.logoWrap}>
+              <div className="cert-sheet-header">
+                <span className="cert-sheet-logo-wrap">
                   <img
                     src="/merit-mark-logo.png"
                     alt="Merit Mark logo"
                     width={66}
                     height={66}
-                    style={styles.logoImg}
+                    className="cert-sheet-logo-img"
                   />
                 </span>
-                <div style={styles.boardTitle}>MERIT MARK</div>
+                <div className="cert-sheet-board-title">MERIT MARK</div>
               </div>
 
-              <div style={styles.ornamentRow}>
-                <span style={styles.ornamentLine} />
-                <span style={styles.ornamentDiamond} />
-                <span style={styles.ornamentLine} />
+              <div className="cert-sheet-ornament-row">
+                <span className="cert-sheet-ornament-line" />
+                <span className="cert-sheet-ornament-diamond" />
+                <span className="cert-sheet-ornament-line" />
               </div>
 
-              <div style={styles.body}>
-                <div style={styles.certHeading}>Certificate of Merit</div>
-                <p style={styles.presentedText}>Awarded to</p>
+              <div className="cert-sheet-body">
+                <div className="cert-sheet-heading">Certificate of Merit</div>
+                <p className="cert-sheet-presented">Awarded to</p>
 
-                <h2 style={styles.studentName} data-testid="cert-student-name">
+                <h2 className="cert-sheet-student-name" data-testid="cert-student-name">
                   {credential.studentName}
                 </h2>
 
-                <p style={styles.courseLabel}>for passing the online test in</p>
+                <p className="cert-sheet-course-label">for passing the online test in</p>
 
-                <h3 style={styles.courseTitle} data-testid="cert-subject">
+                <h3 className="cert-sheet-course-title" data-testid="cert-subject">
                   {subjectDisplay}
                 </h3>
 
-                <div style={styles.scoreBox}>
-                  <div style={styles.scoreMetric}>
-                    <span style={styles.metricLabel}>Score</span>
-                    <span style={styles.metricValue} data-testid="cert-score">
+                <div className="cert-sheet-score-box">
+                  <div className="cert-sheet-score-metric">
+                    <span className="cert-sheet-metric-label">Score</span>
+                    <span className="cert-sheet-metric-value" data-testid="cert-score">
                       {scoreDisplay}
                     </span>
                   </div>
-                  <div style={styles.scoreSep} />
-                  <div style={styles.scoreMetric}>
-                    <span style={styles.metricLabel}>Grade</span>
-                    <span style={styles.metricGrade}>{credential.grade || 'D'}</span>
+                  <div className="cert-sheet-score-sep" />
+                  <div className="cert-sheet-score-metric">
+                    <span className="cert-sheet-metric-label">Grade</span>
+                    <span className="cert-sheet-metric-grade">{credential.grade || 'D'}</span>
                   </div>
                 </div>
               </div>
 
               <div className="certificate-footer-grid">
-                <div style={styles.footerCol}>
-                  <span style={styles.footerLabel}>Date &amp; time</span>
-                  <span style={styles.footerValue} data-testid="cert-date">
+                <div className="cert-sheet-footer-col">
+                  <span className="cert-sheet-footer-label">Date &amp; time</span>
+                  <span className="cert-sheet-footer-value" data-testid="cert-date">
                     {completionDate}
                   </span>
                   {completionTime && (
-                    <span style={styles.footerTime} data-testid="cert-time">
+                    <span className="cert-sheet-footer-time" data-testid="cert-time">
                       {completionTime}
                     </span>
                   )}
                 </div>
 
-                <div style={styles.footerColCenter}>
-                  <span style={styles.footerLabel}>Certificate ID</span>
-                  <span style={styles.footerMono} data-testid="cert-id">
+                <div className="cert-sheet-footer-col-center">
+                  <span className="cert-sheet-footer-label">Certificate ID</span>
+                  <span className="cert-sheet-footer-mono" data-testid="cert-id">
                     {credential.credentialId}
                   </span>
                 </div>
 
-                <div style={styles.footerColRight}>
-                  <div style={styles.sigLine}>Merit Mark</div>
-                  <span style={styles.footerLabel}>Independent Testing</span>
+                <div className="cert-sheet-footer-col-right">
+                  <div className="cert-sheet-sig-line">Merit Mark</div>
+                  <span className="cert-sheet-footer-label">Independent Testing</span>
                 </div>
               </div>
             </div>
@@ -273,190 +273,6 @@ const styles = {
     borderRadius: 'var(--radius-sm)',
     color: 'var(--status-not-answered-text)',
     fontSize: '0.88rem',
-  },
-  header: {
-    textAlign: 'center',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '0.45rem',
-  },
-  logoWrap: {
-    width: '66px',
-    height: '66px',
-    overflow: 'hidden',
-    display: 'block',
-  },
-  logoImg: {
-    width: '100%',
-    height: '100%',
-    objectFit: 'cover',
-    transform: 'scale(1.08)',
-    display: 'block',
-  },
-  boardTitle: {
-    fontSize: '0.95rem',
-    fontWeight: '700',
-    letterSpacing: '0.26em',
-    color: '#ecd084',
-  },
-  ornamentRow: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '0.85rem',
-    width: 'min(360px, 75%)',
-    margin: '0 auto',
-  },
-  ornamentLine: {
-    flex: 1,
-    height: '1px',
-    background: 'linear-gradient(90deg, transparent, #d4b25f, transparent)',
-  },
-  ornamentDiamond: {
-    width: '8px',
-    height: '8px',
-    transform: 'rotate(45deg)',
-    background: '#d4b25f',
-    flexShrink: 0,
-  },
-  body: {
-    textAlign: 'center',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '0.52rem',
-    margin: 'auto 0',
-    minWidth: 0,
-  },
-  certHeading: {
-    fontFamily: 'var(--font-serif)',
-    fontSize: 'clamp(1.6rem, 4vw, 2.5rem)',
-    fontWeight: '700',
-    color: '#f2efe6',
-    letterSpacing: '0.02em',
-  },
-  presentedText: {
-    fontSize: '0.88rem',
-    textTransform: 'uppercase',
-    letterSpacing: '0.18em',
-    color: '#869c97',
-  },
-  studentName: {
-    fontFamily: 'var(--font-serif)',
-    fontStyle: 'italic',
-    fontSize: 'clamp(1.9rem, 4.8vw, 3.2rem)',
-    fontWeight: '700',
-    color: '#ecd084',
-    borderBottom: '1px solid rgba(69, 179, 164, 0.55)',
-    padding: '0.12rem clamp(1rem, 3.5vw, 2.75rem) 0.28rem',
-    margin: '0.25rem 0',
-    maxWidth: '100%',
-    overflowWrap: 'anywhere',
-  },
-  courseLabel: {
-    fontSize: '0.94rem',
-    color: '#b6c5c2',
-    marginTop: '0.2rem',
-  },
-  courseTitle: {
-    fontSize: 'clamp(1.1rem, 2.5vw, 1.52rem)',
-    fontWeight: '700',
-    color: '#6fe0cf',
-    maxWidth: '100%',
-    overflowWrap: 'anywhere',
-  },
-  scoreBox: {
-    marginTop: '0.85rem',
-    display: 'inline-flex',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 'clamp(1.1rem, 3vw, 2.25rem)',
-    background: 'rgba(5, 12, 20, 0.68)',
-    border: '1px solid rgba(212, 178, 95, 0.34)',
-    borderRadius: '10px',
-    padding: '0.72rem clamp(1.25rem, 3.2vw, 2.25rem)',
-    maxWidth: '100%',
-  },
-  scoreMetric: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-  },
-  metricLabel: {
-    fontSize: '0.68rem',
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    color: '#869c97',
-    letterSpacing: '0.08em',
-  },
-  metricValue: {
-    fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)',
-    fontWeight: '700',
-    color: '#f2efe6',
-    fontFamily: 'var(--font-mono)',
-  },
-  metricGrade: {
-    fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)',
-    fontWeight: '700',
-    color: '#ecd084',
-  },
-  scoreSep: {
-    width: '1px',
-    height: '32px',
-    background: 'rgba(212, 178, 95, 0.28)',
-  },
-  footerCol: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.14rem',
-  },
-  footerColCenter: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    textAlign: 'center',
-    gap: '0.14rem',
-  },
-  footerColRight: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-end',
-    gap: '0.18rem',
-  },
-  footerLabel: {
-    fontSize: '0.68rem',
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    color: '#869c97',
-    letterSpacing: '0.06em',
-  },
-  footerValue: {
-    fontSize: '0.92rem',
-    fontWeight: '600',
-    color: '#f2efe6',
-  },
-  footerTime: {
-    fontFamily: 'var(--font-mono)',
-    fontSize: '0.82rem',
-    color: '#b6c5c2',
-  },
-  footerMono: {
-    fontFamily: 'var(--font-mono)',
-    fontSize: '0.9rem',
-    fontWeight: '600',
-    color: '#6fe0cf',
-  },
-  sigLine: {
-    fontFamily: 'var(--font-serif)',
-    fontSize: '0.98rem',
-    fontWeight: '700',
-    color: '#ecd084',
-    borderTop: '1px solid rgba(212, 178, 95, 0.55)',
-    paddingTop: '0.28rem',
-    minWidth: '165px',
-    textAlign: 'right',
   },
 };
 

@@ -436,7 +436,9 @@ const styles = {
     color: 'var(--ink-secondary)',
     whiteSpace: 'nowrap',
     flexShrink: 0,
-    border: '1px solid transparent',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'transparent',
   },
   tabPillActive: {
     background: 'var(--mm-gold-soft)',
@@ -625,7 +627,9 @@ const styles = {
     fontWeight: '600',
     padding: '0.1rem 0.5rem',
     borderRadius: '999px',
-    border: '1px solid',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'transparent',
   },
   moduleTitle: {
     fontSize: '1.14rem',

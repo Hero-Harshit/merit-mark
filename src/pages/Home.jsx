@@ -65,41 +65,41 @@ const Home = () => {
                   <span className="cert-corner cert-corner-bl" aria-hidden="true" />
                   <span className="cert-corner cert-corner-br" aria-hidden="true" />
 
-                  <div style={styles.certBrandBlock}>
-                    <span style={styles.certLogoWrap}>
+                  <div className="hero-cert-brand">
+                    <span className="hero-cert-logo-wrap">
                       <img
                         src="/merit-mark-logo.png"
                         alt="Merit Mark logo"
                         width={42}
                         height={42}
-                        style={styles.certLogo}
+                        className="hero-cert-logo"
                       />
                     </span>
-                    <div style={styles.certTop}>MERIT MARK</div>
-                    <div style={styles.certOrnament}>
-                      <span style={styles.certOrnLine} />
-                      <span style={styles.certOrnDiamond} />
-                      <span style={styles.certOrnLine} />
+                    <div className="hero-cert-top">MERIT MARK</div>
+                    <div className="hero-cert-ornament">
+                      <span className="hero-cert-orn-line" />
+                      <span className="hero-cert-orn-diamond" />
+                      <span className="hero-cert-orn-line" />
                     </div>
                   </div>
 
-                  <div style={styles.certBodyBlock}>
-                    <div style={styles.certHeading}>Certificate of Merit</div>
-                    <div style={styles.certAwarded}>AWARDED TO</div>
-                    <div style={styles.certName}>Your Name</div>
-                    <div style={styles.certLine} />
-                    <div style={styles.certSubject}>Python, SQL, React, and more</div>
+                  <div className="hero-cert-body">
+                    <div className="hero-cert-heading">Certificate of Merit</div>
+                    <div className="hero-cert-awarded">AWARDED TO</div>
+                    <div className="hero-cert-name">Your Name</div>
+                    <div className="hero-cert-line" />
+                    <div className="hero-cert-subject">Python, SQL, React, and more</div>
                   </div>
 
-                  <div style={styles.certMetaRow}>
+                  <div className="hero-cert-meta-row">
                     <div>
-                      <div style={styles.certMetaLabel}>Score</div>
-                      <div style={styles.certMetaValue}>24 / 30</div>
+                      <div className="hero-cert-meta-label">Score</div>
+                      <div className="hero-cert-meta-value">24 / 30</div>
                     </div>
-                    <div style={styles.certMetaSep} />
+                    <div className="hero-cert-meta-sep" />
                     <div>
-                      <div style={styles.certMetaLabel}>Date &amp; Time</div>
-                      <div style={styles.certMetaValueTeal}>Auto-stamped</div>
+                      <div className="hero-cert-meta-label">Date &amp; Time</div>
+                      <div className="hero-cert-meta-value-teal">Auto-stamped</div>
                     </div>
                   </div>
                 </div>
@@ -186,122 +186,6 @@ const styles = {
   heroNote: {
     fontSize: '0.86rem',
     color: 'var(--ink-muted)',
-  },
-  certBrandBlock: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '0.25rem',
-  },
-  certBodyBlock: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '0.22rem',
-  },
-  certLogoWrap: {
-    width: '42px',
-    height: '42px',
-    overflow: 'hidden',
-    display: 'block',
-  },
-  certLogo: {
-    width: '100%',
-    height: '100%',
-    objectFit: 'cover',
-    transform: 'scale(1.08)',
-    display: 'block',
-  },
-  certTop: {
-    fontSize: '0.68rem',
-    fontWeight: '700',
-    letterSpacing: '0.24em',
-    color: '#ecd084',
-  },
-  certOrnament: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.55rem',
-    width: '190px',
-    marginTop: '0.08rem',
-  },
-  certOrnLine: {
-    flex: 1,
-    height: '1px',
-    background: 'rgba(212, 178, 95, 0.45)',
-  },
-  certOrnDiamond: {
-    width: '6px',
-    height: '6px',
-    transform: 'rotate(45deg)',
-    background: '#d4b25f',
-  },
-  certHeading: {
-    fontFamily: 'var(--font-serif)',
-    fontSize: 'clamp(1.3rem, 2.1vw, 1.65rem)',
-    fontWeight: '700',
-    color: '#f2efe6',
-    lineHeight: 1.15,
-  },
-  certAwarded: {
-    fontSize: '0.6rem',
-    letterSpacing: '0.2em',
-    color: '#869c97',
-    marginTop: '0.18rem',
-  },
-  certName: {
-    fontFamily: 'var(--font-serif)',
-    fontStyle: 'italic',
-    fontSize: 'clamp(1.55rem, 2.4vw, 1.95rem)',
-    color: '#ecd084',
-    lineHeight: 1.15,
-  },
-  certLine: {
-    width: '210px',
-    height: '1px',
-    background:
-      'linear-gradient(90deg, transparent, #45b3a4, #d4b25f, #45b3a4, transparent)',
-  },
-  certSubject: {
-    fontSize: '0.84rem',
-    color: '#b6c5c2',
-    marginTop: '0.12rem',
-  },
-  certMetaRow: {
-    padding: '0.58rem 1.2rem',
-    border: '1px solid rgba(212, 178, 95, 0.28)',
-    borderRadius: '8px',
-    background: 'rgba(5, 12, 20, 0.65)',
-    width: '100%',
-    maxWidth: '420px',
-    display: 'flex',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    gap: '1rem',
-  },
-  certMetaSep: {
-    width: '1px',
-    height: '28px',
-    background: 'rgba(212, 178, 95, 0.25)',
-  },
-  certMetaLabel: {
-    fontSize: '0.64rem',
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: '0.08em',
-    color: '#869c97',
-  },
-  certMetaValue: {
-    fontSize: '0.9rem',
-    fontWeight: '700',
-    color: '#f2efe6',
-    fontFamily: 'var(--font-mono)',
-  },
-  certMetaValueTeal: {
-    fontSize: '0.88rem',
-    fontWeight: '700',
-    color: '#6fe0cf',
-    fontFamily: 'var(--font-mono)',
   },
   subjectsSection: {
     padding: 'clamp(2.75rem, 5vw, 4rem) 0',

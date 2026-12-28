@@ -17,13 +17,15 @@ const Footer = () => {
         <div style={styles.topRow}>
           <div style={styles.brandBlock}>
             <Link to="/" style={styles.brandRow}>
-              <img
-                src="/merit-mark-logo.png"
-                alt="Merit Mark logo"
-                width={30}
-                height={30}
-                style={styles.brandLogo}
-              />
+              <span style={styles.brandLogoWrap}>
+                <img
+                  src="/merit-mark-logo.png"
+                  alt="Merit Mark logo"
+                  width={30}
+                  height={30}
+                  style={styles.brandLogo}
+                />
+              </span>
               <span style={styles.brand}>Merit Mark</span>
             </Link>
             <p style={styles.tagline}>
@@ -88,14 +90,19 @@ const styles = {
     gap: '0.55rem',
     width: 'fit-content',
   },
-  brandLogo: {
+  brandLogoWrap: {
     width: '30px',
     height: '30px',
-    borderRadius: '6px',
-    objectFit: 'cover',
+    overflow: 'hidden',
     display: 'block',
     flexShrink: 0,
-    border: '1px solid rgba(212, 178, 95, 0.28)',
+  },
+  brandLogo: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    transform: 'scale(1.08)',
+    display: 'block',
   },
   brand: {
     fontSize: '1.02rem',

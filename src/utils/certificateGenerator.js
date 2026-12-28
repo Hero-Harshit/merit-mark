@@ -284,10 +284,15 @@ export const renderCertificateToCanvas = (credential, canvas, logoImage = null) 
   ctx.lineTo(cx + 80, boxY + boxHeight - 26);
   ctx.stroke();
 
-  const scorePct =
-    typeof credential.score === 'number' ? Math.round(credential.score) : credential.score;
   const hasCounts =
-    typeof credential.correctCount === 'number' && typeof credential.totalQuestions === 'number';
+    typeof credential.correctCount === 'number' &&
+    typeof credential.totalQuestions === 'number' &&
+    credential.totalQuestions > 0;
+  const scorePct = hasCounts
+    ? Math.round((credential.correctCount / credential.totalQuestions) * 100)
+    : typeof credential.score === 'number'
+      ? Math.round(credential.score)
+      : credential.score;
   const scoreDisplay = hasCounts
     ? `${credential.correctCount} / ${credential.totalQuestions} (${scorePct}%)`
     : `${scorePct}%`;

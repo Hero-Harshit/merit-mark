@@ -149,7 +149,9 @@ const styles = {
   tabBtn: {
     padding: '0.44rem 0.9rem',
     borderRadius: 'var(--radius-sm)',
-    border: '1px solid var(--border-strong)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'var(--border-strong)',
     background: 'var(--bg-surface)',
     color: 'var(--ink-secondary)',
     fontSize: '0.86rem',

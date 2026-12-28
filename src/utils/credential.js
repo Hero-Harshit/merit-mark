@@ -43,7 +43,7 @@ export const generateRollNumber = () => {
 };
 
 /**
- * Formats completion date cleanly (e.g. "December 26, 2026").
+ * Formats completion date cleanly (e.g. "December 26, 2027").
  * @param {Date | string | number} [date]
  * @returns {string}
  */

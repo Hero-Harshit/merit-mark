@@ -1,8 +1,9 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
+import { getSubjectById } from './data/subjects';
 
 const Certifications = lazy(() => import('./pages/Certifications'));
 const Resources = lazy(() => import('./pages/Resources'));
@@ -16,6 +17,12 @@ const ScrollToTop = () => {
     window.scrollTo(0, 0);
   }, [pathname]);
   return null;
+};
+
+const CourseRedirect = () => {
+  const { subjectId } = useParams();
+  const target = getSubjectById(subjectId);
+  return <Navigate to={target ? `/resources/${target.id}` : '/resources/html'} replace />;
 };
 
 const PageLoader = () => (
@@ -44,7 +51,7 @@ const App = () => {
             <Route path="/certifications" element={<Certifications />} />
             <Route path="/resources" element={<Resources />} />
             <Route path="/resources/:subjectId" element={<Resources />} />
-            <Route path="/course/html" element={<Navigate to="/resources/html" replace />} />
+            <Route path="/course/:subjectId" element={<CourseRedirect />} />
             <Route path="/assessment/:subjectId" element={<Assessment />} />
             <Route path="/result" element={<Result />} />
             <Route path="/certificate" element={<Certificate />} />

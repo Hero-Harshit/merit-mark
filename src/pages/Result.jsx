@@ -314,12 +314,12 @@ const Result = () => {
                       <div style={styles.answerLines}>
                         <div>
                           <span style={styles.answerLabel}>Your answer: </span>
-                          <span>{isAttempted ? userAns : 'None'}</span>
+                          <span>{isAttempted ? <InlineText text={userAns} /> : 'None'}</span>
                         </div>
                         <div>
                           <span style={styles.answerLabel}>Correct answer: </span>
                           <span style={{ color: 'var(--status-answered-text)', fontWeight: '600' }}>
-                            {q.correctAnswer}
+                            <InlineText text={q.correctAnswer} />
                           </span>
                         </div>
                       </div>
@@ -390,7 +390,9 @@ const styles = {
     gap: '0.38rem',
     padding: '0.38rem 0.85rem',
     borderRadius: '999px',
-    border: '1px solid',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'transparent',
     fontSize: '0.78rem',
     fontWeight: '700',
     letterSpacing: '0.04em',

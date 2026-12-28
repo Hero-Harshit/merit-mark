@@ -50,9 +50,14 @@ const SOURCE_FILES = [
   ...collectTextFiles(path.join(ROOT_DIR, 'src')),
 ];
 
-test('Branding & Copy Integrity: zero occurrences of "mock" or "dummy" in index.html and src/**', () => {
+const README_PATH = path.join(ROOT_DIR, 'README.md');
+const DOC_AND_SOURCE_FILES = fs.existsSync(README_PATH)
+  ? [...SOURCE_FILES, README_PATH]
+  : SOURCE_FILES;
+
+test('Branding & Copy Integrity: zero occurrences of "mock" or "dummy" in index.html, src/**, and README.md', () => {
   const hits = [];
-  for (const filePath of SOURCE_FILES) {
+  for (const filePath of DOC_AND_SOURCE_FILES) {
     const content = fs.readFileSync(filePath, 'utf8');
     const mockMatch = content.match(/mock/i);
     const dummyMatch = content.match(/dummy/i);
@@ -66,10 +71,10 @@ test('Branding & Copy Integrity: zero occurrences of "mock" or "dummy" in index.
   assert.deepEqual(hits, [], `Found forbidden wording:\n${hits.join('\n')}`);
 });
 
-test('Typography Integrity: zero em dashes in index.html and src/**', () => {
+test('Typography Integrity: zero em dashes in index.html, src/**, and README.md', () => {
   const emDashRegex = /\u2014|&mdash;|&#8212;|&#x2014;/i;
   const hits = [];
-  for (const filePath of SOURCE_FILES) {
+  for (const filePath of DOC_AND_SOURCE_FILES) {
     const content = fs.readFileSync(filePath, 'utf8');
     const lines = content.split(/\r?\n/);
     lines.forEach((line, idx) => {
@@ -347,5 +352,147 @@ test('Credential & Certificate Filename Helpers', () => {
   assert.equal(
     buildCertificateFilename('  Jane O\'Connor  ', 'Node.js'),
     'MeritMark-Certificate-Node-js-Jane-O-Connor.png'
+  );
+});
+
+test('Repository Readiness: .node-version is 22 and README.md exists', () => {
+  const nodeVersionPath = path.join(ROOT_DIR, '.node-version');
+  assert.ok(fs.existsSync(nodeVersionPath), 'Missing .node-version file');
+  assert.equal(fs.readFileSync(nodeVersionPath, 'utf8').trim(), '22');
+  assert.ok(fs.existsSync(README_PATH), 'Missing README.md');
+});
+
+test('Pass Wording & 2027 Consistency: zero "15 out of 30", "© 2027 Merit Mark", MM27-, no stale 2026 copyright/session IDs', () => {
+  const forbiddenPassCopy = [];
+  const stale2026Hits = [];
+
+  for (const filePath of DOC_AND_SOURCE_FILES) {
+    const relPath = path.relative(ROOT_DIR, filePath);
+    const content = fs.readFileSync(filePath, 'utf8');
+    if (/15\s+out\s+of\s+30/i.test(content)) {
+      forbiddenPassCopy.push(relPath);
+    }
+    if (/(?:©|copyright)\s*2026|2026\s+Merit\s+Mark|MM26-/i.test(content)) {
+      stale2026Hits.push(relPath);
+    }
+  }
+
+  assert.deepEqual(
+    forbiddenPassCopy,
+    [],
+    `Found "15 out of 30" wording in: ${forbiddenPassCopy.join(', ')}`
+  );
+  assert.deepEqual(
+    stale2026Hits,
+    [],
+    `Found stale 2026 copyright or MM26- session ID in: ${stale2026Hits.join(', ')}`
+  );
+
+  const footerSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/Footer.jsx'), 'utf8');
+  assert.ok(footerSrc.includes('© 2027 Merit Mark'), 'Footer.jsx must display "© 2027 Merit Mark"');
+
+  const credentialSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/utils/credential.js'), 'utf8');
+  assert.match(credentialSrc, /MM27-/, 'credential.js must generate MM27- session IDs');
+});
+
+test('Theme Palette, Certificate Aspect Ratio (1920/1358), and Unrounded Logos in source', () => {
+  const cssSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/index.css'), 'utf8');
+  for (const hex of ['#071220', '#0e2e21', '#d4b25f', '#ecd084', '#45b3a4', '#f2efe6']) {
+    assert.ok(
+      cssSrc.toLowerCase().includes(hex),
+      `src/index.css missing required theme color ${hex}`
+    );
+  }
+  assert.match(
+    cssSrc,
+    /aspect-ratio:\s*1920\s*\/\s*1358/,
+    'src/index.css must declare aspect-ratio: 1920 / 1358 for certificates'
+  );
+
+  const certGenSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'src/utils/certificateGenerator.js'),
+    'utf8'
+  );
+  assert.match(certGenSrc, /CANVAS_WIDTH\s*=\s*1920/);
+  assert.match(certGenSrc, /CANVAS_HEIGHT\s*=\s*1358/);
+
+  // Verify logo style definitions in Navbar.jsx, Footer.jsx, and Assessment.jsx have no non-zero borderRadius
+  const assertNoRoundedBorderRadius = (styleSnippet, label) => {
+    const matches = styleSnippet.matchAll(/borderRadius\s*:\s*([^,\n}]+)/gi);
+    for (const m of matches) {
+      const raw = m[1].trim().replace(/^['"]|['"]$/g, '');
+      assert.ok(
+        raw === '0' || raw === '0px',
+        `${label} must not have non-zero borderRadius (found: ${m[1].trim()})`
+      );
+    }
+  };
+
+  const navbarSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/Navbar.jsx'), 'utf8');
+  const brandMarkMatch = navbarSrc.match(/const BrandMark\s*=[\s\S]*?^\};/m);
+  assert.ok(brandMarkMatch, 'Could not locate BrandMark in Navbar.jsx');
+  assertNoRoundedBorderRadius(brandMarkMatch[0], 'Navbar.jsx BrandMark');
+
+  const footerSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/Footer.jsx'), 'utf8');
+  const footerLogoStyle = footerSrc.match(/brandLogo:\s*\{[^}]*\}/);
+  assert.ok(footerLogoStyle, 'Could not locate brandLogo style in Footer.jsx');
+  assertNoRoundedBorderRadius(footerLogoStyle[0], 'Footer.jsx brandLogo');
+
+  const assessmentSrc = fs.readFileSync(
+    path.join(ROOT_DIR, 'src/pages/Assessment.jsx'),
+    'utf8'
+  );
+  const assessmentLogoStyle = assessmentSrc.match(/topBarLogo:\s*\{[^}]*\}/);
+  assert.ok(assessmentLogoStyle, 'Could not locate topBarLogo style in Assessment.jsx');
+  assertNoRoundedBorderRadius(assessmentLogoStyle[0], 'Assessment.jsx topBarLogo');
+  const assessmentLogoWrapStyle = assessmentSrc.match(/topBarLogoWrap:\s*\{[^}]*\}/);
+  if (assessmentLogoWrapStyle) {
+    assertNoRoundedBorderRadius(assessmentLogoWrapStyle[0], 'Assessment.jsx topBarLogoWrap');
+  }
+});
+
+test('InlineText Token Integrity: zero unbalanced ** outside backtick spans in questions & studyGuides', () => {
+  const errors = [];
+
+  const checkProse = (location, text) => {
+    if (typeof text !== 'string' || !text.includes('**')) return;
+    const stripped = text.replace(/`[^`]*`/g, '');
+    const tokens = stripped.match(/\*\*/g);
+    if (tokens && tokens.length % 2 !== 0) {
+      errors.push(`${location}: unbalanced "**" outside backticks -> ${text}`);
+    }
+  };
+
+  for (const subjectId of SUBJECT_IDS) {
+    const bank = getQuestionsForSubject(subjectId);
+    for (const q of bank) {
+      checkProse(`questions/${subjectId} Q${q.id} question`, q.question);
+      checkProse(`questions/${subjectId} Q${q.id} explanation`, q.explanation);
+      checkProse(`questions/${subjectId} Q${q.id} topic`, q.topic);
+      q.options.forEach((opt, idx) => {
+        checkProse(`questions/${subjectId} Q${q.id} option[${idx}]`, opt);
+      });
+    }
+
+    const guide = getStudyGuide(subjectId);
+    const walkGuide = (val, keyPath) => {
+      if (typeof val === 'string') {
+        if (keyPath.endsWith('.code') || keyPath.endsWith('.syntax')) return;
+        checkProse(`studyGuides/${subjectId} ${keyPath}`, val);
+      } else if (Array.isArray(val)) {
+        val.forEach((item, idx) => walkGuide(item, `${keyPath}[${idx}]`));
+      } else if (val && typeof val === 'object') {
+        for (const [k, v] of Object.entries(val)) {
+          walkGuide(v, `${keyPath}.${k}`);
+        }
+      }
+    };
+    walkGuide(guide, 'guide');
+  }
+
+  assert.deepEqual(
+    errors,
+    [],
+    `Found unbalanced "**" markers outside backtick spans:\n${errors.join('\n')}`
   );
 });

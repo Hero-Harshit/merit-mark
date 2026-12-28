@@ -333,13 +333,15 @@ const AssessmentSession = ({ subject, questions }) => {
               <ArrowLeft size={16} /> All tests
             </Link>
             <span style={styles.topBarBrand}>
-              <img
-                src="/merit-mark-logo.png"
-                alt="Merit Mark logo"
-                width={26}
-                height={26}
-                style={styles.topBarLogo}
-              />
+              <span style={styles.topBarLogoWrap}>
+                <img
+                  src="/merit-mark-logo.png"
+                  alt="Merit Mark logo"
+                  width={26}
+                  height={26}
+                  style={styles.topBarLogo}
+                />
+              </span>
               <span>Merit Mark</span>
             </span>
           </div>
@@ -580,7 +582,9 @@ const AssessmentSession = ({ subject, questions }) => {
                     >
                       {letters[idx]}
                     </span>
-                    <span style={styles.optionText}>{option}</span>
+                    <span style={styles.optionText}>
+                      <InlineText text={option} />
+                    </span>
                   </button>
                 );
               })}
@@ -798,11 +802,20 @@ const styles = {
     fontWeight: '700',
     color: 'var(--ink-primary)',
   },
-  topBarLogo: {
+  topBarLogoWrap: {
     width: '26px',
     height: '26px',
-    borderRadius: '6px',
+    overflow: 'hidden',
+    display: 'block',
+    flexShrink: 0,
+    borderRadius: 0,
+  },
+  topBarLogo: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 0,
     objectFit: 'cover',
+    transform: 'scale(1.08)',
     display: 'block',
   },
   backLink: {
@@ -1017,7 +1030,9 @@ const styles = {
     gap: '0.4rem',
     padding: '0.38rem 0.78rem',
     borderRadius: 'var(--radius-sm)',
-    border: '1px solid',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'var(--border-gold)',
     fontSize: '0.88rem',
   },
   timerDigits: {
@@ -1040,7 +1055,9 @@ const styles = {
     gap: '0.45rem',
     padding: '0.38rem 0.8rem',
     borderRadius: 'var(--radius-sm)',
-    border: '1px solid var(--border-strong)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'var(--border-strong)',
     background: 'var(--bg-surface)',
     color: 'var(--ink-secondary)',
     fontSize: '0.84rem',
@@ -1130,7 +1147,9 @@ const styles = {
     width: '100%',
     minWidth: 0,
     padding: '0.85rem 1rem',
-    border: '1px solid var(--border-strong)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'var(--border-strong)',
     borderRadius: 'var(--radius-sm)',
     background: 'var(--bg-subtle)',
     textAlign: 'left',
@@ -1266,7 +1285,7 @@ const styles = {
     height: '9px',
     borderRadius: '50%',
     background: '#16a34a',
-    border: '2px solid #ffffff',
+    border: '2px solid var(--bg-surface)',
   },
   submitWrap: {
     padding: '0.9rem 1rem',
@@ -1275,7 +1294,7 @@ const styles = {
   modalOverlay: {
     position: 'fixed',
     inset: 0,
-    background: 'rgba(23, 26, 31, 0.45)',
+    background: 'rgba(2, 8, 16, 0.72)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1284,6 +1303,7 @@ const styles = {
   },
   modalCard: {
     background: 'var(--bg-surface)',
+    border: '1px solid var(--border-gold)',
     borderRadius: 'var(--radius-md)',
     padding: '1.5rem',
     width: '100%',

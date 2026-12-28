@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
@@ -14,10 +15,22 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
-const PORT = 4175;
-const BASE_URL = `http://127.0.0.1:${PORT}`;
-
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const getFreePort = () =>
+  new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const address = srv.address();
+      const port = typeof address === 'object' && address ? address.port : null;
+      srv.close((closeErr) => {
+        if (closeErr) reject(closeErr);
+        else resolve(port);
+      });
+    });
+  });
 
 const findCachedChromiumExecutable = () => {
   if (
@@ -52,9 +65,14 @@ const findCachedChromiumExecutable = () => {
   return null;
 };
 
-const waitForServer = async (url, timeoutMs = 15000) => {
+const waitForServer = async (url, child, getStderr, timeoutMs = 15000) => {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
+    if (child.exitCode !== null) {
+      throw new Error(
+        `Server at ${url} exited early with code ${child.exitCode}: ${getStderr()}`
+      );
+    }
     try {
       const res = await fetch(url);
       if (res.ok) return;
@@ -69,23 +87,29 @@ const waitForServer = async (url, timeoutMs = 15000) => {
 describe('Challenger Boundary & Resilience Regressions', () => {
   let server;
   let browser;
+  let baseUrl;
 
   before(async () => {
-    server = spawn(
-      process.execPath,
-      [
-        path.join(ROOT_DIR, 'node_modules/vite/bin/vite.js'),
-        'preview',
-        '--port',
-        String(PORT),
-        '--host',
-        '127.0.0.1',
-        '--strictPort',
-      ],
-      { cwd: ROOT_DIR, stdio: 'pipe' }
-    );
+    const port = await getFreePort();
+    baseUrl = `http://127.0.0.1:${port}`;
+    const hasDist = fs.existsSync(path.join(ROOT_DIR, 'dist', 'index.html'));
+    const viteBin = path.join(ROOT_DIR, 'node_modules/vite/bin/vite.js');
+    const args = hasDist
+      ? [viteBin, 'preview', '--port', String(port), '--host', '127.0.0.1', '--strictPort']
+      : [viteBin, '--port', String(port), '--host', '127.0.0.1', '--strictPort'];
 
-    await waitForServer(BASE_URL);
+    let stderrBuf = '';
+    server = spawn(process.execPath, args, {
+      cwd: ROOT_DIR,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    server.stdout.resume();
+    server.stderr.on('data', (chunk) => {
+      stderrBuf += chunk.toString();
+      if (stderrBuf.length > 4096) stderrBuf = stderrBuf.slice(-4096);
+    });
+
+    await waitForServer(baseUrl, server, () => stderrBuf);
     const executablePath = findCachedChromiumExecutable();
     browser = await chromium.launch({
       ...(executablePath ? { executablePath } : {}),
@@ -95,7 +119,15 @@ describe('Challenger Boundary & Resilience Regressions', () => {
 
   after(async () => {
     if (browser) await browser.close();
-    if (server) server.kill('SIGTERM');
+    if (server && server.exitCode === null) {
+      server.kill('SIGTERM');
+      await Promise.race([
+        new Promise((resolve) => server.once('exit', resolve)),
+        sleep(3000).then(() => {
+          if (server.exitCode === null) server.kill('SIGKILL');
+        }),
+      ]);
+    }
   });
 
   test('grading.js enforces >=50% boundary and overrides forged scorePercent', () => {
@@ -119,7 +151,7 @@ describe('Challenger Boundary & Resilience Regressions', () => {
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     try {
-      await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+      await page.goto(baseUrl, { waitUntil: 'networkidle' });
       await page.evaluate(() => {
         localStorage.setItem(
           'merit_mark_assessment_result',
@@ -136,7 +168,7 @@ describe('Challenger Boundary & Resilience Regressions', () => {
         );
       });
 
-      await page.goto(`${BASE_URL}/result`, { waitUntil: 'networkidle' });
+      await page.goto(`${baseUrl}/result`, { waitUntil: 'networkidle' });
       await page.getByTestId('result-status-badge').waitFor({ state: 'visible' });
       await page.locator('button', { hasText: 'Review Question-by-Question' }).click();
 
@@ -157,7 +189,7 @@ describe('Challenger Boundary & Resilience Regressions', () => {
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     try {
-      await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+      await page.goto(baseUrl, { waitUntil: 'networkidle' });
       await page.evaluate(() => {
         localStorage.setItem(
           'merit_mark_assessment_state',
@@ -174,7 +206,7 @@ describe('Challenger Boundary & Resilience Regressions', () => {
         );
       });
 
-      await page.goto(`${BASE_URL}/assessment/html`, { waitUntil: 'networkidle' });
+      await page.goto(`${baseUrl}/assessment/html`, { waitUntil: 'networkidle' });
       assert.equal(
         pageErrors.length,
         0,
@@ -190,7 +222,7 @@ describe('Challenger Boundary & Resilience Regressions', () => {
     const page = await ctx.newPage();
 
     try {
-      await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+      await page.goto(baseUrl, { waitUntil: 'networkidle' });
       await page.evaluate(() => {
         localStorage.clear();
         localStorage.setItem(
@@ -205,7 +237,7 @@ describe('Challenger Boundary & Resilience Regressions', () => {
         );
       });
 
-      await page.goto(`${BASE_URL}/certificate`, { waitUntil: 'networkidle' });
+      await page.goto(`${baseUrl}/certificate`, { waitUntil: 'networkidle' });
       const pathname = new URL(page.url()).pathname;
       const previewCount = await page.getByTestId('certificate-preview').count();
       assert.notEqual(

@@ -1,23 +1,38 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
-import { SUBJECT_IDS } from '../src/data/subjects.js';
-import { pythonQuestions } from '../src/data/questions/python.js';
-import { javascriptQuestions } from '../src/data/questions/javascript.js';
+import { SUBJECT_IDS, subjects } from '../src/data/subjects.js';
+import { QUESTIONS_BY_SUBJECT } from '../src/data/questions/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
-const PORT = 4173;
-const BASE_URL = `http://127.0.0.1:${PORT}`;
+const CERT_ASPECT_RATIO = 1920 / 1358;
+const PARALLEL_CONTEXTS = 4;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const getFreePort = () =>
+  new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const address = srv.address();
+      const port = typeof address === 'object' && address ? address.port : null;
+      srv.close((closeErr) => {
+        if (closeErr) reject(closeErr);
+        else resolve(port);
+      });
+    });
+  });
 
 const findCachedChromiumExecutable = () => {
   if (
@@ -77,11 +92,24 @@ const launchBrowser = async () => {
 };
 
 const startServer = async () => {
-  const viteBin = path.join(ROOT_DIR, 'node_modules', 'vite', 'bin', 'vite.js');
+  const externalUrl = process.env.E2E_BASE_URL?.trim();
+  if (externalUrl) {
+    const normalized = externalUrl.replace(/\/+$/, '');
+    const res = await fetch(normalized);
+    assert.ok(
+      res.ok,
+      `External E2E_BASE_URL ${normalized} returned HTTP ${res.status}`
+    );
+    return { baseUrl: normalized, child: null };
+  }
+
+  const port = await getFreePort();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const viteBin = path.join(ROOT_DIR, 'node_modules/vite/bin/vite.js');
   const hasDist = fs.existsSync(path.join(ROOT_DIR, 'dist', 'index.html'));
   const args = hasDist
-    ? [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort']
-    : [viteBin, '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'];
+    ? [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort']
+    : [viteBin, '--host', '127.0.0.1', '--port', String(port), '--strictPort'];
 
   const child = spawn(process.execPath, args, {
     cwd: ROOT_DIR,
@@ -89,8 +117,10 @@ const startServer = async () => {
   });
 
   let stderrBuf = '';
+  child.stdout.resume();
   child.stderr.on('data', (chunk) => {
     stderrBuf += chunk.toString();
+    if (stderrBuf.length > 4096) stderrBuf = stderrBuf.slice(-4096);
   });
 
   const deadline = Date.now() + 20000;
@@ -101,9 +131,9 @@ const startServer = async () => {
       );
     }
     try {
-      const res = await fetch(BASE_URL);
+      const res = await fetch(baseUrl);
       if (res.ok) {
-        return child;
+        return { baseUrl, child };
       }
     } catch {
       // Wait for server socket
@@ -112,7 +142,7 @@ const startServer = async () => {
   }
 
   child.kill('SIGTERM');
-  throw new Error(`Timed out waiting for Vite server at ${BASE_URL}`);
+  throw new Error(`Timed out waiting for Vite server at ${baseUrl}`);
 };
 
 const stopServer = async (child) => {
@@ -124,6 +154,28 @@ const stopServer = async (child) => {
       if (child.exitCode === null) child.kill('SIGKILL');
     }),
   ]);
+};
+
+const attachErrorCollectors = (page, errors) => {
+  page.on('pageerror', (err) => {
+    errors.push(`[pageerror] ${page.url()}: ${err.message}`);
+  });
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      errors.push(`[console.error] ${page.url()}: ${msg.text()}`);
+    }
+  });
+  page.on('requestfailed', (req) => {
+    const failure = req.failure();
+    if (failure && failure.errorText !== 'net::ERR_ABORTED') {
+      errors.push(`[requestfailed] ${req.url()}: ${failure.errorText}`);
+    }
+  });
+  page.on('response', (res) => {
+    if (res.status() >= 400 && !res.url().endsWith('/favicon.ico')) {
+      errors.push(`[http ${res.status()}] ${res.url()}`);
+    }
+  });
 };
 
 const assertPageClean = async (page, label) => {
@@ -145,24 +197,142 @@ const assertPageClean = async (page, label) => {
     !/\u2014/.test(metrics.bodyText),
     `Found em dash in rendered DOM on ${label}`
   );
+  assert.ok(
+    !/15\s+out\s+of\s+30/i.test(metrics.bodyText),
+    `Found forbidden "15 out of 30" wording in rendered DOM on ${label}`
+  );
+  assert.ok(
+    !/paywall|buy\s+now|credit\s+card|pricing|subscription\s+fee|\$\d+/i.test(metrics.bodyText),
+    `Found monetization wording in rendered DOM on ${label}`
+  );
 };
 
-const attachErrorCollectors = (page, errors) => {
-  page.on('pageerror', (err) => {
-    errors.push(`[pageerror] ${page.url()}: ${err.message}`);
+const assertUnroundedLogos = async (page, label) => {
+  const logos = await page.evaluate(() => {
+    const imgs = Array.from(document.querySelectorAll('img[src*="merit-mark-logo"]'));
+    return imgs.map((img) => {
+      const imgStyle = getComputedStyle(img);
+      const parent = img.parentElement;
+      const parentStyle = parent ? getComputedStyle(parent) : null;
+      return {
+        alt: img.alt,
+        imgRadius: imgStyle.borderRadius,
+        parentTag: parent ? parent.tagName : null,
+        parentRadius: parentStyle ? parentStyle.borderRadius : null,
+      };
+    });
   });
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') {
-      errors.push(`[console.error] ${page.url()}: ${msg.text()}`);
+
+  assert.ok(logos.length > 0, `Expected at least one Merit Mark logo on ${label}`);
+  for (const logo of logos) {
+    assert.equal(
+      logo.imgRadius,
+      '0px',
+      `Logo img borderRadius must be 0px on ${label}, got ${logo.imgRadius}`
+    );
+    if (logo.parentTag === 'SPAN') {
+      assert.equal(
+        logo.parentRadius,
+        '0px',
+        `Logo wrapper borderRadius must be 0px on ${label}, got ${logo.parentRadius}`
+      );
+    }
+  }
+};
+
+const assertAspectRatio1920x1358 = async (page, selector, label, tolerance = 0.03) => {
+  const box = await page.locator(selector).boundingBox();
+  assert.ok(box && box.width > 0 && box.height > 0, `Missing bounding box for ${selector} on ${label}`);
+  const actualRatio = box.width / box.height;
+  assert.ok(
+    Math.abs(actualRatio - CERT_ASPECT_RATIO) <= tolerance,
+    `${label} (${selector}) aspect ratio ${actualRatio.toFixed(4)} (${box.width.toFixed(1)}x${box.height.toFixed(1)}) deviates from 1920/1358 (${CERT_ASPECT_RATIO.toFixed(4)})`
+  );
+};
+
+const verifyPngDownload = async (download, expectedFilenameRegex) => {
+  const suggestedName = download.suggestedFilename();
+  assert.match(suggestedName, expectedFilenameRegex);
+
+  const tempFile = path.join(
+    os.tmpdir(),
+    `merit-mark-e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`
+  );
+  await download.saveAs(tempFile);
+  try {
+    const bytes = fs.readFileSync(tempFile);
+    assert.ok(bytes.length > 1024, `Downloaded PNG too small: ${bytes.length} bytes`);
+    assert.equal(bytes[0], 0x89, 'Invalid PNG header byte 0');
+    assert.equal(bytes[1], 0x50, 'Invalid PNG header byte 1');
+    assert.equal(bytes[2], 0x4e, 'Invalid PNG header byte 2');
+    assert.equal(bytes[3], 0x47, 'Invalid PNG header byte 3');
+    // Verify PNG IHDR chunk dimensions: 1920 x 1358
+    const ihdrType = bytes.subarray(12, 16).toString('ascii');
+    assert.equal(ihdrType, 'IHDR', `Expected IHDR chunk, got ${ihdrType}`);
+    const pngWidth = bytes.readUInt32BE(16);
+    const pngHeight = bytes.readUInt32BE(20);
+    assert.equal(pngWidth, 1920, `Expected PNG width 1920, got ${pngWidth}`);
+    assert.equal(pngHeight, 1358, `Expected PNG height 1358, got ${pngHeight}`);
+  } finally {
+    if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
+  }
+};
+
+const verifyQuestionOptionsRendering = async (page, subjectId, q) => {
+  const isJsTemplateQ5 = subjectId === 'javascript' && q.id === 5;
+  const hasBacktickCodeSpan = q.options.some((opt) => /`[^`]+`/.test(opt));
+
+  const rendered = await page.evaluate(() => {
+    const opts = Array.from(document.querySelectorAll('[data-testid^="option-"]'));
+    return opts.map((el) => ({
+      text: el.innerText,
+      codeCount: el.querySelectorAll('code').length,
+    }));
+  });
+
+  assert.equal(rendered.length, 4, `${subjectId} Q${q.id} should render 4 option buttons`);
+
+  let sawCodeElement = false;
+  rendered.forEach((opt, idx) => {
+    if (!isJsTemplateQ5 && /`/.test(opt.text)) {
+      assert.fail(
+        `${subjectId} Q${q.id} option[${idx}] leaked raw backtick in rendered DOM: ${opt.text}`
+      );
+    }
+    if (opt.codeCount > 0) {
+      sawCodeElement = true;
     }
   });
+
+  if (!isJsTemplateQ5 && hasBacktickCodeSpan) {
+    assert.ok(
+      sawCodeElement,
+      `${subjectId} Q${q.id} has backtick code span in options but rendered zero <code> elements`
+    );
+  }
 };
 
-const completeAssessment = async (page, subjectId, questions, targetCorrectCount) => {
-  await page.goto(`${BASE_URL}/assessment/${subjectId}`, { waitUntil: 'networkidle' });
+const completeAssessment = async (
+  page,
+  baseUrl,
+  subjectId,
+  questions,
+  targetCorrectCount,
+  { checkAllOptions = true, exerciseControls = false } = {}
+) => {
+  await page.goto(`${baseUrl}/assessment/${subjectId}`, { waitUntil: 'load' });
   await page.getByTestId('assessment-declaration').waitFor({ state: 'visible' });
+
   const previewTimer = (await page.getByTestId('assessment-timer-preview').innerText()).trim();
   assert.equal(previewTimer, '30:00', `${subjectId} timer preview must be 30:00`);
+
+  const declText = await page.getByTestId('assessment-declaration').innerText();
+  assert.ok(declText.includes('30'), `${subjectId} declaration missing 30-question spec`);
+  assert.ok(declText.includes('50%'), `${subjectId} declaration missing 50% pass mark`);
+
+  const bodyText = await page.locator('body').innerText();
+  assert.match(bodyText, /MM27-\d{6}/, `${subjectId} declaration missing MM27- Session ID`);
+  await assertUnroundedLogos(page, `${subjectId} assessment declaration`);
   await assertPageClean(page, `${subjectId} declaration`);
 
   await page.locator('input[type="checkbox"]').check();
@@ -172,8 +342,43 @@ const completeAssessment = async (page, subjectId, questions, targetCorrectCount
   const liveTimer = (await page.getByTestId('exam-timer').innerText()).trim();
   assert.match(liveTimer, /^(29|30):\d{2}$/, `Unexpected initial exam timer: ${liveTimer}`);
 
+  if (exerciseControls) {
+    // Verify tier tabs, mark for review, clear response, back, and palette navigation
+    await page.getByTestId('tier-tab-TIER-2').click();
+    await page.getByTestId('question-prompt').waitFor({ state: 'visible' });
+    const q11Header = await page.locator('text=Question 11 of 30').count();
+    assert.equal(q11Header, 1, 'tier-tab-TIER-2 should jump to Question 11');
+
+    await page.getByTestId('option-0').click();
+    await page.getByTestId('btn-clear-response').click();
+    assert.equal(
+      await page.getByTestId('option-0').getAttribute('aria-pressed'),
+      'false',
+      'Clear response should unselect option-0'
+    );
+
+    await page.getByTestId('btn-mark-review').click();
+    await page.getByTestId('btn-prev-question').click();
+    assert.equal(
+      await page.locator('text=Question 11 of 30').count(),
+      1,
+      'btn-prev-question should return to Question 11'
+    );
+
+    await page.getByTestId('palette-btn-1').click();
+    assert.equal(
+      await page.locator('text=Question 1 of 30').count(),
+      1,
+      'palette-btn-1 should return to Question 1'
+    );
+  }
+
   for (let i = 0; i < questions.length; i += 1) {
     const q = questions[i];
+    if (checkAllOptions) {
+      await verifyQuestionOptionsRendering(page, subjectId, q);
+    }
+
     const shouldAnswerCorrect = i < targetCorrectCount;
     const optionIndex = shouldAnswerCorrect
       ? q.options.indexOf(q.correctAnswer)
@@ -187,6 +392,7 @@ const completeAssessment = async (page, subjectId, questions, targetCorrectCount
       await page.getByTestId('btn-save-next').click();
     } else {
       await page.getByTestId('btn-footer-submit').click();
+      await assertPageClean(page, `${subjectId} submit modal`);
       await page.getByTestId('btn-confirm-submit').click();
     }
   }
@@ -195,24 +401,166 @@ const completeAssessment = async (page, subjectId, questions, targetCorrectCount
   await page.getByTestId('result-status-badge').waitFor({ state: 'visible' });
 };
 
+const runWithConcurrency = async (items, limit, worker) => {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const current = nextIndex;
+      nextIndex += 1;
+      results[current] = await worker(items[current], current);
+    }
+  });
+
+  await Promise.all(workers);
+  return results;
+};
+
 const runTests = async () => {
-  const server = await startServer();
+  const { baseUrl, child: server } = await startServer();
   const browser = await launchBrowser();
   const runtimeErrors = [];
 
   try {
     // ------------------------------------------------------------------
-    // TEST 1: Boundary Fail (14 / 30 = 47%) on Desktop 1280x800
+    // TEST 1: Routes, Visual Consistency (1440x900 & 375x812), Catalog & 12 Free Resources
     // ------------------------------------------------------------------
-    console.log('Running Test 1: Boundary Fail (14/30 = 47%) on Python...');
+    console.log('Running Test 1: Routes, Visuals (1440x900 & 375x812), Catalog & 12 Resources...');
+    {
+      const desktopCtx = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+      });
+      const page = await desktopCtx.newPage();
+      attachErrorCollectors(page, runtimeErrors);
+
+      // Home (1440x900)
+      await page.goto(`${baseUrl}/`, { waitUntil: 'load' });
+      await page.locator('footer').waitFor({ state: 'visible' });
+      await assertPageClean(page, 'Home (1440x900)');
+      await assertUnroundedLogos(page, 'Home (1440x900)');
+      await assertAspectRatio1920x1358(page, '.hero-cert-card', 'Home preview (1440x900)');
+
+      const homeFooterText = await page.locator('footer').innerText();
+      assert.ok(homeFooterText.includes('© 2027 Merit Mark'), 'Footer missing "© 2027 Merit Mark"');
+      assert.ok(homeFooterText.includes('50%'), 'Footer missing "50%" pass mark copy');
+
+      // Empty storage guards for /result and /certificate
+      await page.evaluate(() => localStorage.clear());
+      await page.goto(`${baseUrl}/result`, { waitUntil: 'load' });
+      await page.waitForURL((url) => url.pathname === '/assessments');
+      await page.goto(`${baseUrl}/certificate`, { waitUntil: 'load' });
+      await page.waitForURL((url) => url.pathname !== '/certificate');
+      assert.equal(await page.getByTestId('certificate-preview').count(), 0);
+
+      // Unknown routes & alias routes
+      await page.goto(`${baseUrl}/assessment/unknown-subject`, { waitUntil: 'load' });
+      await page.waitForURL((url) => url.pathname === '/assessments');
+
+      await page.goto(`${baseUrl}/this-route-does-not-exist`, { waitUntil: 'load' });
+      await page.waitForURL((url) => url.pathname === '/');
+
+      await page.goto(`${baseUrl}/course/html`, { waitUntil: 'load' });
+      await page.waitForURL((url) => url.pathname === '/resources/html');
+      await page.getByTestId('resource-content-html').waitFor({ state: 'visible' });
+
+      await page.goto(`${baseUrl}/resources/unknown-subject`, { waitUntil: 'load' });
+      await page.waitForURL((url) => url.pathname === '/resources/html');
+
+      await page.goto(`${baseUrl}/resources`, { waitUntil: 'load' });
+      await page.getByTestId('resource-content-html').waitFor({ state: 'visible' });
+
+      // All 12 free study guides + Collapse/Expand + Quick Reference
+      for (const id of SUBJECT_IDS) {
+        await page.getByTestId(`resource-tab-${id}`).click();
+        const content = page.getByTestId(`resource-content-${id}`);
+        await content.waitFor({ state: 'visible' });
+        const guideText = await content.innerText();
+        assert.ok(guideText.includes('Free Resources'), `${id} guide missing Free Resources label`);
+        assert.ok(guideText.includes('50%'), `${id} guide missing 50% pass mark`);
+        await assertPageClean(page, `Resources ${id} (1440x900)`);
+      }
+
+      await page.locator('button', { hasText: 'Collapse all' }).click();
+      await page.locator('button', { hasText: 'Expand all' }).click();
+      await page.locator('#section-quick-ref').waitFor({ state: 'visible' });
+
+      // /certifications & /assessments search and category filters
+      for (const route of ['/certifications', '/assessments']) {
+        await page.goto(`${baseUrl}${route}`, { waitUntil: 'load' });
+        await page.getByTestId('subject-card-html').waitFor({ state: 'visible' });
+        for (const id of SUBJECT_IDS) {
+          await page.getByTestId(`subject-card-${id}`).waitFor({ state: 'visible' });
+        }
+        await assertPageClean(page, `${route} (1440x900)`);
+      }
+
+      const searchInput = page.locator('input[type="search"]');
+      await searchInput.fill('Python');
+      assert.equal(await page.locator('[data-testid^="subject-card-"]').count(), 1);
+      await page.getByTestId('subject-card-python').waitFor({ state: 'visible' });
+
+      await searchInput.fill('zzzznotfound');
+      await page.locator('button', { hasText: 'Show all subjects' }).click();
+      assert.equal(await page.locator('[data-testid^="subject-card-"]').count(), 12);
+
+      const categoryGroup = page.getByRole('group', { name: 'Filter by category' });
+      await categoryGroup.getByRole('button', { name: 'Web', exact: true }).click();
+      assert.equal(await page.locator('[data-testid^="subject-card-"]').count(), 4);
+      await categoryGroup.getByRole('button', { name: 'All', exact: true }).click();
+      assert.equal(await page.locator('[data-testid^="subject-card-"]').count(), 12);
+
+      await desktopCtx.close();
+
+      // Mobile 375x812
+      const mobileCtx = await browser.newContext({
+        viewport: { width: 375, height: 812 },
+      });
+      const mobilePage = await mobileCtx.newPage();
+      attachErrorCollectors(mobilePage, runtimeErrors);
+
+      await mobilePage.goto(`${baseUrl}/`, { waitUntil: 'load' });
+      await mobilePage.locator('.hero-cert-card').waitFor({ state: 'visible' });
+      await assertPageClean(mobilePage, 'Home (mobile 375x812)');
+      await assertUnroundedLogos(mobilePage, 'Home (mobile 375x812)');
+      await assertAspectRatio1920x1358(
+        mobilePage,
+        '.hero-cert-card',
+        'Home preview (mobile 375x812)',
+        0.04
+      );
+
+      await mobilePage.getByTestId('mobile-menu-toggle').click();
+      await mobilePage.getByTestId('nav-assessments').waitFor({ state: 'visible' });
+      await mobilePage.getByTestId('nav-assessments').click();
+      await mobilePage.waitForURL((url) => url.pathname === '/assessments');
+      await assertPageClean(mobilePage, 'Assessments (mobile 375x812)');
+
+      await mobilePage.goto(`${baseUrl}/resources/python`, { waitUntil: 'load' });
+      await mobilePage.getByTestId('resource-content-python').waitFor({ state: 'visible' });
+      await assertPageClean(mobilePage, 'Resources python (mobile 375x812)');
+      await mobilePage.getByTestId('resource-tab-react').click();
+      await mobilePage.getByTestId('resource-content-react').waitFor({ state: 'visible' });
+      await assertPageClean(mobilePage, 'Resources react (mobile 375x812)');
+
+      await mobileCtx.close();
+    }
+
+    // ------------------------------------------------------------------
+    // TEST 2: Boundary Fail (14/30 = 47%) + Interactive Exam Controls + Q-by-Q Review
+    // ------------------------------------------------------------------
+    console.log('Running Test 2: Boundary Fail (14/30 = 47%) & Exam Controls on Python...');
     {
       const context = await browser.newContext({
-        viewport: { width: 1280, height: 800 },
+        viewport: { width: 1440, height: 900 },
       });
       const page = await context.newPage();
       attachErrorCollectors(page, runtimeErrors);
 
-      await completeAssessment(page, 'python', pythonQuestions, 14);
+      await completeAssessment(page, baseUrl, 'python', QUESTIONS_BY_SUBJECT.python, 14, {
+        checkAllOptions: true,
+        exerciseControls: true,
+      });
       await assertPageClean(page, 'Result (14/30 fail)');
 
       const statusText = (await page.getByTestId('result-status-badge').innerText()).trim();
@@ -224,199 +572,143 @@ const runTests = async () => {
       const scoreText = (await page.getByTestId('result-score-value').innerText()).trim();
       assert.equal(scoreText, '47%');
 
-      assert.equal(
-        await page.getByTestId('certificate-claim-section').count(),
-        0,
-        'Certificate claim section must be absent for 14/30'
-      );
-      assert.equal(
-        await page.getByTestId('input-student-name').count(),
-        0,
-        'Student name input must be absent for 14/30'
-      );
+      assert.equal(await page.getByTestId('certificate-claim-section').count(), 0);
+      assert.equal(await page.getByTestId('input-student-name').count(), 0);
       await page.getByTestId('result-not-qualified-box').waitFor({ state: 'visible' });
 
+      // Expand Question-by-Question review
+      await page.locator('button', { hasText: 'Review Question-by-Question Answers' }).click();
+      await page.locator('text=/^Q30\\b/').waitFor({ state: 'visible' });
+      await assertPageClean(page, 'Result (14/30 expanded review)');
+
       // Direct navigation to /certificate must redirect away and show no certificate
-      await page.goto(`${BASE_URL}/certificate`, { waitUntil: 'networkidle' });
-      const currentPath = new URL(page.url()).pathname;
-      assert.notEqual(
-        currentPath,
-        '/certificate',
-        'Failed attempt must not remain on /certificate'
-      );
-      assert.equal(
-        await page.getByTestId('certificate-preview').count(),
-        0,
-        'Certificate preview must not render after failing attempt'
-      );
+      await page.goto(`${baseUrl}/certificate`, { waitUntil: 'load' });
+      await page.waitForURL((url) => url.pathname === '/result', { timeout: 10000 });
+      assert.equal(await page.getByTestId('certificate-preview').count(), 0);
 
       await context.close();
     }
 
     // ------------------------------------------------------------------
-    // TEST 2: Boundary Pass (15 / 30 = 50%) + Certificate Download (Desktop + Mobile)
+    // TEST 3: All 12 Subjects End-to-End Pass Flow (15/30 = 50% boundary + Certificate + PNG 1920x1358)
+    // Parallelized across bounded concurrent contexts (4 at a time)
     // ------------------------------------------------------------------
-    console.log('Running Test 2: Boundary Pass (15/30 = 50%) + Certificate PNG Download...');
+    console.log('Running Test 3: All 12 Subjects End-to-End Flows (Parallel x4)...');
     {
-      const context = await browser.newContext({
-        viewport: { width: 1280, height: 800 },
-        acceptDownloads: true,
+      await runWithConcurrency(subjects, PARALLEL_CONTEXTS, async (subject, idx) => {
+        const context = await browser.newContext({
+          viewport: { width: 1440, height: 900 },
+          acceptDownloads: true,
+        });
+        const page = await context.newPage();
+        attachErrorCollectors(page, runtimeErrors);
+
+        try {
+          const questions = QUESTIONS_BY_SUBJECT[subject.id];
+          // Test exact 50% boundary (15/30) on javascript + alternating subjects, 18/30 on others
+          const targetCorrect = idx % 2 === 0 ? 15 : 18;
+          const expectedPct = Math.round((targetCorrect / 30) * 100);
+          const studentName = 'Aarav Sharma';
+
+          await completeAssessment(page, baseUrl, subject.id, questions, targetCorrect, {
+            checkAllOptions: true,
+            exerciseControls: false,
+          });
+          await assertPageClean(page, `Result (${subject.id} pass, 1440x900)`);
+
+          const statusText = (await page.getByTestId('result-status-badge').innerText()).trim();
+          assert.ok(
+            /QUALIFIED/i.test(statusText) && !/NOT QUALIFIED/i.test(statusText),
+            `${subject.id}: Expected QUALIFIED badge, got ${statusText}`
+          );
+
+          const scoreText = (await page.getByTestId('result-score-value').innerText()).trim();
+          assert.equal(scoreText, `${expectedPct}%`);
+
+          const fractionText = (await page.getByTestId('result-fraction-value').innerText()).trim();
+          assert.ok(
+            fractionText.includes(`${targetCorrect} / 30`),
+            `${subject.id}: Expected ${targetCorrect} / 30, got ${fractionText}`
+          );
+
+          await page.getByTestId('certificate-claim-section').waitFor({ state: 'visible' });
+          await page.getByTestId('input-student-name').fill(studentName);
+          await page.getByTestId('btn-generate-certificate').click();
+
+          await page.waitForURL((url) => url.pathname === '/certificate', { timeout: 10000 });
+          await page.getByTestId('certificate-preview').waitFor({ state: 'visible' });
+          await assertPageClean(page, `Certificate (${subject.id}, 1440x900)`);
+          await assertUnroundedLogos(page, `Certificate (${subject.id}, 1440x900)`);
+          await assertAspectRatio1920x1358(
+            page,
+            '.certificate-sheet',
+            `Certificate (${subject.id}, 1440x900)`
+          );
+
+          const certStudent = (await page.getByTestId('cert-student-name').innerText()).trim();
+          const certSubject = (await page.getByTestId('cert-subject').innerText()).trim();
+          const certScore = (await page.getByTestId('cert-score').innerText()).trim();
+          const certDate = (await page.getByTestId('cert-date').innerText()).trim();
+          const certTime = (await page.getByTestId('cert-time').innerText()).trim();
+          const certId = (await page.getByTestId('cert-id').innerText()).trim();
+
+          assert.equal(certStudent, studentName);
+          assert.ok(
+            certSubject.toLowerCase().includes(subject.name.toLowerCase()),
+            `${subject.id}: Expected certSubject "${certSubject}" to include "${subject.name}"`
+          );
+          assert.ok(
+            certScore.includes(`${targetCorrect} / 30`),
+            `${subject.id}: Expected ${targetCorrect} / 30 in cert-score, got ${certScore}`
+          );
+          assert.ok(certDate.length > 4, `${subject.id}: Completion date missing`);
+          assert.ok(certTime.length > 4, `${subject.id}: Completion time missing`);
+
+          const expectedIdPrefix = subject.code.split('-').slice(0, 2).join('-');
+          assert.match(certId, new RegExp(`^${expectedIdPrefix}-[A-Z0-9]{6}$`));
+
+          const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            page.getByTestId('btn-download-certificate').click(),
+          ]);
+
+          await verifyPngDownload(
+            download,
+            /^MeritMark-Certificate-.*-Aarav-Sharma\.png$/
+          );
+          await page.getByTestId('download-confirmation').waitFor({ state: 'visible' });
+
+          // Also check mobile 375x812 certificate aspect ratio & overflow on representative subjects
+          if (subject.id === 'javascript' || subject.id === 'html') {
+            await page.setViewportSize({ width: 375, height: 812 });
+            await assertPageClean(page, `Certificate (${subject.id}, mobile 375x812)`);
+            await assertAspectRatio1920x1358(
+              page,
+              '.certificate-sheet',
+              `Certificate (${subject.id}, mobile 375x812)`,
+              0.04
+            );
+            await page.goto(`${baseUrl}/result`, { waitUntil: 'load' });
+            await assertPageClean(page, `Result (${subject.id}, mobile 375x812)`);
+          }
+        } finally {
+          await context.close();
+        }
       });
-      const page = await context.newPage();
-      attachErrorCollectors(page, runtimeErrors);
-
-      await completeAssessment(page, 'javascript', javascriptQuestions, 15);
-      await assertPageClean(page, 'Result (15/30 pass, desktop)');
-
-      const statusText = (await page.getByTestId('result-status-badge').innerText()).trim();
-      assert.ok(
-        /QUALIFIED/i.test(statusText) && !/NOT QUALIFIED/i.test(statusText),
-        `Expected QUALIFIED badge, got: ${statusText}`
-      );
-
-      const fractionText = (await page.getByTestId('result-fraction-value').innerText()).trim();
-      assert.ok(fractionText.includes('15 / 30'), `Expected 15 / 30, got ${fractionText}`);
-
-      await page.getByTestId('certificate-claim-section').waitFor({ state: 'visible' });
-      await page.getByTestId('input-student-name').fill('Aarav Sharma');
-      await page.getByTestId('btn-generate-certificate').click();
-
-      await page.waitForURL((url) => url.pathname === '/certificate', { timeout: 10000 });
-      await page.getByTestId('certificate-preview').waitFor({ state: 'visible' });
-      await assertPageClean(page, 'Certificate (desktop)');
-
-      const certStudent = (await page.getByTestId('cert-student-name').innerText()).trim();
-      const certSubject = (await page.getByTestId('cert-subject').innerText()).trim();
-      const certScore = (await page.getByTestId('cert-score').innerText()).trim();
-      const certDate = (await page.getByTestId('cert-date').innerText()).trim();
-      const certTime = (await page.getByTestId('cert-time').innerText()).trim();
-      const certId = (await page.getByTestId('cert-id').innerText()).trim();
-
-      assert.equal(certStudent, 'Aarav Sharma');
-      assert.match(certSubject, /JavaScript/i);
-      assert.ok(certScore.includes('15 / 30'), `Expected 15 / 30 in cert-score, got ${certScore}`);
-      assert.ok(certDate.length > 4, 'Completion date missing on certificate');
-      assert.ok(certTime.length > 4, 'Completion time missing on certificate');
-      assert.match(certId, /^MM-JS-[A-Z0-9]{6}$/);
-
-      const [download] = await Promise.all([
-        page.waitForEvent('download'),
-        page.getByTestId('btn-download-certificate').click(),
-      ]);
-
-      const suggestedName = download.suggestedFilename();
-      assert.match(suggestedName, /^MeritMark-Certificate-JavaScript-Aarav-Sharma\.png$/);
-
-      const tempFile = path.join(os.tmpdir(), `merit-mark-e2e-${Date.now()}.png`);
-      await download.saveAs(tempFile);
-      try {
-        const bytes = fs.readFileSync(tempFile);
-        assert.ok(bytes.length > 1024, `Downloaded PNG too small: ${bytes.length} bytes`);
-        assert.equal(bytes[0], 0x89, 'Invalid PNG header byte 0');
-        assert.equal(bytes[1], 0x50, 'Invalid PNG header byte 1');
-        assert.equal(bytes[2], 0x4e, 'Invalid PNG header byte 2');
-        assert.equal(bytes[3], 0x47, 'Invalid PNG header byte 3');
-      } finally {
-        if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
-      }
-
-      await page.getByTestId('download-confirmation').waitFor({ state: 'visible' });
-
-      // Responsive Mobile Check (375x812) on Certificate & Result
-      await page.setViewportSize({ width: 375, height: 812 });
-      await assertPageClean(page, 'Certificate (mobile 375x812)');
-      await page.goto(`${BASE_URL}/result`, { waitUntil: 'networkidle' });
-      await assertPageClean(page, 'Result (mobile 375x812)');
-
-      await context.close();
-    }
-
-    // ------------------------------------------------------------------
-    // TEST 3: All 12 Subjects Reachable & Responsive Across Desktop & Mobile
-    // ------------------------------------------------------------------
-    console.log('Running Test 3: All 12 Subjects & Responsive Checks (Desktop + Mobile)...');
-    {
-      // Desktop 1280x800
-      const desktopCtx = await browser.newContext({
-        viewport: { width: 1280, height: 800 },
-      });
-      const desktopPage = await desktopCtx.newPage();
-      attachErrorCollectors(desktopPage, runtimeErrors);
-
-      await desktopPage.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
-      await assertPageClean(desktopPage, 'Home (desktop)');
-
-      await desktopPage.goto(`${BASE_URL}/assessments`, { waitUntil: 'networkidle' });
-      await desktopPage.getByTestId('nav-assessments').waitFor({ state: 'visible' });
-      await assertPageClean(desktopPage, 'Assessments Catalogue (desktop)');
-      for (const id of SUBJECT_IDS) {
-        await desktopPage.getByTestId(`subject-card-${id}`).waitFor({ state: 'visible' });
-      }
-
-      await desktopPage.goto(`${BASE_URL}/resources/html`, { waitUntil: 'networkidle' });
-      await assertPageClean(desktopPage, 'Resources html (desktop)');
-      for (const id of SUBJECT_IDS) {
-        await desktopPage.getByTestId(`resource-tab-${id}`).click();
-        await desktopPage.getByTestId(`resource-content-${id}`).waitFor({ state: 'visible' });
-        await assertPageClean(desktopPage, `Resources ${id} (desktop)`);
-      }
-
-      for (const id of SUBJECT_IDS) {
-        await desktopPage.goto(`${BASE_URL}/assessment/${id}`, { waitUntil: 'networkidle' });
-        await desktopPage.getByTestId('assessment-declaration').waitFor({ state: 'visible' });
-        const timerPreview = (
-          await desktopPage.getByTestId('assessment-timer-preview').innerText()
-        ).trim();
-        assert.equal(timerPreview, '30:00', `${id} timer preview mismatch`);
-        const declText = await desktopPage.getByTestId('assessment-declaration').innerText();
-        assert.ok(declText.includes('30'), `${id} declaration missing 30-question spec`);
-        await assertPageClean(desktopPage, `Assessment ${id} declaration (desktop)`);
-      }
-
-      await desktopCtx.close();
-
-      // Mobile 375x812
-      const mobileCtx = await browser.newContext({
-        viewport: { width: 375, height: 812 },
-      });
-      const mobilePage = await mobileCtx.newPage();
-      attachErrorCollectors(mobilePage, runtimeErrors);
-
-      await mobilePage.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
-      await assertPageClean(mobilePage, 'Home (mobile 375x812)');
-
-      await mobilePage.getByTestId('mobile-menu-toggle').click();
-      await mobilePage.getByTestId('nav-assessments').waitFor({ state: 'visible' });
-      await mobilePage.getByTestId('nav-assessments').click();
-      await mobilePage.waitForURL((url) => url.pathname === '/assessments');
-      await assertPageClean(mobilePage, 'Assessments (mobile 375x812)');
-
-      await mobilePage.goto(`${BASE_URL}/resources/python`, { waitUntil: 'networkidle' });
-      await mobilePage.getByTestId('resource-content-python').waitFor({ state: 'visible' });
-      await assertPageClean(mobilePage, 'Resources python (mobile 375x812)');
-      await mobilePage.getByTestId('resource-tab-react').click();
-      await mobilePage.getByTestId('resource-content-react').waitFor({ state: 'visible' });
-      await assertPageClean(mobilePage, 'Resources react (mobile 375x812)');
-
-      await mobilePage.goto(`${BASE_URL}/assessment/python`, { waitUntil: 'networkidle' });
-      await mobilePage.getByTestId('assessment-declaration').waitFor({ state: 'visible' });
-      await assertPageClean(mobilePage, 'Assessment declaration (mobile 375x812)');
-
-      await mobilePage.locator('input[type="checkbox"]').check();
-      await mobilePage.getByTestId('btn-begin-assessment').click();
-      await mobilePage.getByTestId('question-prompt').waitFor({ state: 'visible' });
-      await assertPageClean(mobilePage, 'Assessment live exam (mobile 375x812)');
-
-      await mobileCtx.close();
     }
 
     assert.deepEqual(
       runtimeErrors,
       [],
-      `Console or page errors detected:\n${runtimeErrors.join('\n')}`
+      `Console, page, or HTTP errors detected:\n${runtimeErrors.join('\n')}`
     );
 
     console.log('ALL E2E TESTS PASSED!');
+  } catch (err) {
+    if (runtimeErrors.length > 0) {
+      console.error('Accumulated runtimeErrors:\n' + runtimeErrors.join('\n'));
+    }
+    throw err;
   } finally {
     await browser.close();
     await stopServer(server);

@@ -242,7 +242,7 @@ async def load_all():
         'Use __new__ only when subclassing immutable built-ins (like str or tuple) or implementing singletons; handle normal initialization in __init__.',
         'Beware of asyncio blocking calls (e.g., time.sleep or synchronous requests) that freeze the entire event loop; offload them with asyncio.to_thread().',
         'Understand __getattr__ (fallback only when normal lookup fails) vs. __getattribute__ (intercepts every attribute access and risks infinite recursion if not delegated via super()).',
-        'Inspect __mro__ when designing cooperative mixins and ensure every class in the hierarchy forwards *args, **kwargs to super().__init__.',
+        'Inspect `__mro__` when designing cooperative mixins and ensure every class in the hierarchy forwards `*args, **kwargs` to `super().__init__()`.',
       ],
     },
   ],
