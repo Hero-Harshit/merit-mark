@@ -31,7 +31,7 @@ export const subjects = [
   {
     id: 'html',
     name: 'HTML',
-    code: 'MM-HTML-101',
+    code: 'P4D-HTML-101',
     title: 'HTML5 & Semantic Markup',
     category: 'Web',
     accentColor: '#c2410c',
@@ -47,7 +47,7 @@ export const subjects = [
   {
     id: 'css',
     name: 'CSS',
-    code: 'MM-CSS-102',
+    code: 'P4D-CSS-102',
     title: 'CSS Layout & Responsive Design',
     category: 'Web',
     accentColor: '#2563eb',
@@ -63,7 +63,7 @@ export const subjects = [
   {
     id: 'javascript',
     name: 'JavaScript',
-    code: 'MM-JS-103',
+    code: 'P4D-JS-103',
     title: 'Modern JavaScript (ES2024)',
     category: 'Web',
     accentColor: '#a16207',
@@ -79,7 +79,7 @@ export const subjects = [
   {
     id: 'react',
     name: 'React',
-    code: 'MM-REACT-104',
+    code: 'P4D-REACT-104',
     title: 'React & Hooks',
     category: 'Web',
     accentColor: '#0369a1',
@@ -95,7 +95,7 @@ export const subjects = [
   {
     id: 'node',
     name: 'Node',
-    code: 'MM-NODE-105',
+    code: 'P4D-NODE-105',
     title: 'Node.js & Backend Systems',
     category: 'Core & Backend',
     accentColor: '#15803d',
@@ -111,7 +111,7 @@ export const subjects = [
   {
     id: 'python',
     name: 'Python',
-    code: 'MM-PY-106',
+    code: 'P4D-PY-106',
     title: 'Python & Standard Library',
     category: 'Core & Backend',
     accentColor: '#1d4ed8',
@@ -127,7 +127,7 @@ export const subjects = [
   {
     id: 'java',
     name: 'Java',
-    code: 'MM-JAVA-107',
+    code: 'P4D-JAVA-107',
     title: 'Java & Object-Oriented Programming',
     category: 'Core & Backend',
     accentColor: '#ea580c',
@@ -143,7 +143,7 @@ export const subjects = [
   {
     id: 'sql',
     name: 'SQL',
-    code: 'MM-SQL-108',
+    code: 'P4D-SQL-108',
     title: 'SQL & Relational Databases',
     category: 'Data & Tools',
     accentColor: '#0f766e',
@@ -159,7 +159,7 @@ export const subjects = [
   {
     id: 'git',
     name: 'Git',
-    code: 'MM-GIT-109',
+    code: 'P4D-GIT-109',
     title: 'Git Version Control',
     category: 'Data & Tools',
     accentColor: '#b45309',
@@ -175,7 +175,7 @@ export const subjects = [
   {
     id: 'os',
     name: 'OS',
-    code: 'MM-OS-110',
+    code: 'P4D-OS-110',
     title: 'Operating Systems Fundamentals',
     category: 'CS & Cloud',
     accentColor: '#475569',
@@ -191,7 +191,7 @@ export const subjects = [
   {
     id: 'networks',
     name: 'Computer Networks',
-    code: 'MM-NET-111',
+    code: 'P4D-NET-111',
     title: 'Computer Networks & Protocols',
     category: 'CS & Cloud',
     accentColor: '#0d9488',
@@ -207,7 +207,7 @@ export const subjects = [
   {
     id: 'cloud',
     name: 'Cloud Computing',
-    code: 'MM-CLOUD-112',
+    code: 'P4D-CLOUD-112',
     title: 'Cloud Computing & Distributed Systems',
     category: 'CS & Cloud',
     accentColor: '#0284c7',

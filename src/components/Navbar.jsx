@@ -1,27 +1,29 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, ArrowRight } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 
-const BrandMark = ({ size = 36 }) => (
+const BrandMark = ({ size = 54 }) => (
   <span
+    className="floating-nav-logo"
     style={{
       width: `${size}px`,
       height: `${size}px`,
       overflow: 'hidden',
       display: 'block',
       flexShrink: 0,
+      borderRadius: '50%',
     }}
   >
     <img
-      src="/merit-mark-logo.png"
-      alt="Merit Mark logo"
+      src="/pages4dev-logo.webp"
+      alt="Pages4Dev logo"
       width={size}
       height={size}
       style={{
         width: '100%',
         height: '100%',
         objectFit: 'cover',
-        transform: 'scale(1.08)',
+        borderRadius: '50%',
         display: 'block',
       }}
     />
@@ -31,6 +33,16 @@ const BrandMark = ({ size = 36 }) => (
 const Navbar = () => {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 18);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const hideShell =
     location.pathname === '/certificate' ||
@@ -40,7 +52,6 @@ const Navbar = () => {
   if (hideShell) return null;
 
   const isNavActive = (path) => {
-    if (path === '/') return location.pathname === '/';
     if (path === '/assessments') {
       return (
         location.pathname === '/assessments' ||
@@ -54,22 +65,27 @@ const Navbar = () => {
   };
 
   const navItems = [
-    { to: '/', label: 'Home', testId: 'nav-home' },
     { to: '/assessments', label: 'Tests', testId: 'nav-assessments' },
     { to: '/resources', label: 'Free Resources', testId: 'nav-resources' },
   ];
 
   return (
-    <header style={styles.wrapper} className="no-print">
-      <div className="portal-container" style={styles.inner}>
-        <Link to="/" style={styles.brand} onClick={() => setMobileOpen(false)}>
-          <BrandMark size={36} />
-          <span style={styles.brandName}>Merit Mark</span>
+    <header
+      className={`floating-nav-wrap no-print ${scrolled ? 'scrolled' : ''}`}
+    >
+      <div className={`floating-nav-row ${scrolled ? 'scrolled' : ''}`}>
+        <Link
+          to="/"
+          className={`floating-nav-brand-pill ${scrolled ? 'scrolled' : ''}`}
+          onClick={() => setMobileOpen(false)}
+        >
+          <BrandMark size={54} />
+          <span style={styles.brandName}>Pages4Dev</span>
         </Link>
 
         <button
           type="button"
-          className="portal-mobile-toggle"
+          className={`portal-mobile-toggle ${scrolled ? 'scrolled' : ''}`}
           data-testid="mobile-menu-toggle"
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label="Toggle navigation menu"
@@ -89,26 +105,13 @@ const Navbar = () => {
                 key={to}
                 to={to}
                 data-testid={testId}
-                className="nav-item-link"
+                className={`floating-nav-item-pill ${active ? 'active' : ''} ${scrolled ? 'scrolled' : ''}`}
                 onClick={() => setMobileOpen(false)}
-                style={{
-                  ...styles.navLink,
-                  ...(active ? styles.navLinkActive : {}),
-                }}
               >
                 {label}
               </Link>
             );
           })}
-          <Link
-            to="/assessments"
-            onClick={() => setMobileOpen(false)}
-            className="mm-btn-primary"
-            style={styles.ctaLink}
-          >
-            <span>Start a test</span>
-            <ArrowRight size={15} />
-          </Link>
         </nav>
       </div>
     </header>
@@ -116,61 +119,12 @@ const Navbar = () => {
 };
 
 const styles = {
-  wrapper: {
-    position: 'sticky',
-    top: 0,
-    zIndex: 50,
-    background: 'linear-gradient(90deg, rgba(7, 18, 32, 0.96) 0%, rgba(11, 33, 33, 0.96) 100%)',
-    backdropFilter: 'blur(10px)',
-    borderBottom: '1px solid rgba(212, 178, 95, 0.2)',
-  },
-  inner: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    height: '64px',
-    gap: '1rem',
-  },
-  brand: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.68rem',
-  },
   brandName: {
     fontSize: '1.08rem',
     fontWeight: '700',
     color: 'var(--mm-gold-bright)',
     letterSpacing: '0.03em',
-  },
-  navLink: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    padding: '0.45rem 0.85rem',
-    borderRadius: 'var(--radius-sm)',
-    fontSize: '0.9rem',
-    fontWeight: '500',
-    color: 'var(--ink-secondary)',
-    transition: 'background-color 0.15s ease, color 0.15s ease',
-  },
-  navLinkActive: {
-    background: 'var(--mm-gold-soft)',
-    color: 'var(--mm-gold-bright)',
-    fontWeight: '600',
-  },
-  ctaLink: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '0.35rem',
-    padding: '0.48rem 1rem',
-    borderRadius: 'var(--radius-sm)',
-    fontSize: '0.88rem',
-    fontWeight: '700',
-    background: 'var(--mm-gold)',
-    color: '#071220',
-    border: '1px solid var(--mm-gold-deep)',
-    marginLeft: '0.45rem',
-    transition: 'background-color 0.15s ease',
+    whiteSpace: 'nowrap',
   },
 };
 

@@ -209,7 +209,7 @@ const assertPageClean = async (page, label) => {
 
 const assertUnroundedLogos = async (page, label) => {
   const logos = await page.evaluate(() => {
-    const imgs = Array.from(document.querySelectorAll('img[src*="merit-mark-logo"]'));
+    const imgs = Array.from(document.querySelectorAll('img[src*="pages4dev-logo"]'));
     return imgs.map((img) => {
       const imgStyle = getComputedStyle(img);
       const parent = img.parentElement;
@@ -223,18 +223,18 @@ const assertUnroundedLogos = async (page, label) => {
     });
   });
 
-  assert.ok(logos.length > 0, `Expected at least one Merit Mark logo on ${label}`);
+  assert.ok(logos.length > 0, `Expected at least one Pages4Dev logo on ${label}`);
   for (const logo of logos) {
     assert.equal(
       logo.imgRadius,
-      '0px',
-      `Logo img borderRadius must be 0px on ${label}, got ${logo.imgRadius}`
+      '50%',
+      `Logo img borderRadius must be 50% on ${label}, got ${logo.imgRadius}`
     );
     if (logo.parentTag === 'SPAN') {
       assert.equal(
         logo.parentRadius,
-        '0px',
-        `Logo wrapper borderRadius must be 0px on ${label}, got ${logo.parentRadius}`
+        '50%',
+        `Logo wrapper borderRadius must be 50% on ${label}, got ${logo.parentRadius}`
       );
     }
   }
@@ -256,7 +256,7 @@ const verifyPngDownload = async (download, expectedFilenameRegex) => {
 
   const tempFile = path.join(
     os.tmpdir(),
-    `merit-mark-e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`
+    `pages4dev-e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`
   );
   await download.saveAs(tempFile);
   try {
@@ -331,11 +331,17 @@ const completeAssessment = async (
   assert.ok(declText.includes('50%'), `${subjectId} declaration missing 50% pass mark`);
 
   const bodyText = await page.locator('body').innerText();
-  assert.match(bodyText, /MM27-\d{6}/, `${subjectId} declaration missing MM27- Session ID`);
+  assert.match(bodyText, /P4D27-\d{6}/, `${subjectId} declaration missing P4D27- Session ID`);
   await assertUnroundedLogos(page, `${subjectId} assessment declaration`);
   await assertPageClean(page, `${subjectId} declaration`);
 
   await page.locator('input[type="checkbox"]').check();
+  assert.equal(
+    await page.getByTestId('btn-begin-assessment').isDisabled(),
+    true,
+    `${subjectId}: Start test must be disabled until full name is entered`
+  );
+  await page.locator('#cand-name-prefill').fill('Test Student');
   await page.getByTestId('btn-begin-assessment').click();
   await page.getByTestId('exam-timer').waitFor({ state: 'visible' });
 
@@ -442,7 +448,7 @@ const runTests = async () => {
       await assertAspectRatio1920x1358(page, '.hero-cert-card', 'Home preview (1440x900)');
 
       const homeFooterText = await page.locator('footer').innerText();
-      assert.ok(homeFooterText.includes('© 2027 Merit Mark'), 'Footer missing "© 2027 Merit Mark"');
+      assert.ok(homeFooterText.includes('© 2027 Pages4Dev'), 'Footer missing "© 2027 Pages4Dev"');
       assert.ok(homeFooterText.includes('50%'), 'Footer missing "50%" pass mark copy');
 
       // Empty storage guards for /result and /certificate
@@ -557,17 +563,17 @@ const runTests = async () => {
       const page = await context.newPage();
       attachErrorCollectors(page, runtimeErrors);
 
-      await completeAssessment(page, baseUrl, 'python', QUESTIONS_BY_SUBJECT.python, 14, {
+      await completeAssessment(page, baseUrl, 'python', QUESTIONS_BY_SUBJECT.python, 19, {
         checkAllOptions: true,
         exerciseControls: true,
       });
-      await assertPageClean(page, 'Result (14/30 fail)');
+      await assertPageClean(page, 'Result (47/100 fail)');
 
       const statusText = (await page.getByTestId('result-status-badge').innerText()).trim();
       assert.match(statusText, /NOT QUALIFIED/i);
 
       const fractionText = (await page.getByTestId('result-fraction-value').innerText()).trim();
-      assert.ok(fractionText.includes('14 / 30'), `Expected 14 / 30, got ${fractionText}`);
+      assert.ok(fractionText.includes('47 / 100'), `Expected 47 / 100, got ${fractionText}`);
 
       const scoreText = (await page.getByTestId('result-score-value').innerText()).trim();
       assert.equal(scoreText, '47%');
@@ -605,9 +611,10 @@ const runTests = async () => {
 
         try {
           const questions = QUESTIONS_BY_SUBJECT[subject.id];
-          // Test exact 50% boundary (15/30) on javascript + alternating subjects, 18/30 on others
-          const targetCorrect = idx % 2 === 0 ? 15 : 18;
-          const expectedPct = Math.round((targetCorrect / 30) * 100);
+          // Test exact 50% boundary (10 easy x 2 + 10 medium x 3 = 50 / 100) on even subjects, 60 / 100 (+2 hard x 5) on odd subjects
+          const targetCorrect = idx % 2 === 0 ? 20 : 22;
+          const expectedMarks = idx % 2 === 0 ? 50 : 60;
+          const expectedPct = expectedMarks;
           const studentName = 'Aarav Sharma';
 
           await completeAssessment(page, baseUrl, subject.id, questions, targetCorrect, {
@@ -627,8 +634,8 @@ const runTests = async () => {
 
           const fractionText = (await page.getByTestId('result-fraction-value').innerText()).trim();
           assert.ok(
-            fractionText.includes(`${targetCorrect} / 30`),
-            `${subject.id}: Expected ${targetCorrect} / 30, got ${fractionText}`
+            fractionText.includes(`${expectedMarks} / 100`),
+            `${subject.id}: Expected ${expectedMarks} / 100, got ${fractionText}`
           );
 
           await page.getByTestId('certificate-claim-section').waitFor({ state: 'visible' });
@@ -638,7 +645,13 @@ const runTests = async () => {
           await page.waitForURL((url) => url.pathname === '/certificate', { timeout: 10000 });
           await page.getByTestId('certificate-preview').waitFor({ state: 'visible' });
           await assertPageClean(page, `Certificate (${subject.id}, 1440x900)`);
-          await assertUnroundedLogos(page, `Certificate (${subject.id}, 1440x900)`);
+          const certBg = await page.evaluate(() =>
+            getComputedStyle(document.querySelector('.certificate-sheet')).backgroundImage
+          );
+          assert.ok(
+            certBg.includes('certificate-bg.webp'),
+            `Expected certificate-bg.webp on Certificate (${subject.id}, 1440x900), got ${certBg}`
+          );
           await assertAspectRatio1920x1358(
             page,
             '.certificate-sheet',
@@ -653,19 +666,47 @@ const runTests = async () => {
           const certId = (await page.getByTestId('cert-id').innerText()).trim();
 
           assert.equal(certStudent, studentName);
+          assert.match(certDate, /^\d{2}\/\d{2}\/\d{4}$/, `Expected dd/mm/yyyy date on ${subject.id}, got ${certDate}`);
+          assert.match(certTime, /^\d{2}:\d{2}$/, `Expected hh:mm time on ${subject.id}, got ${certTime}`);
           assert.ok(
             certSubject.toLowerCase().includes(subject.name.toLowerCase()),
             `${subject.id}: Expected certSubject "${certSubject}" to include "${subject.name}"`
           );
           assert.ok(
-            certScore.includes(`${targetCorrect} / 30`),
-            `${subject.id}: Expected ${targetCorrect} / 30 in cert-score, got ${certScore}`
+            certScore.includes(`${expectedMarks} / 100`),
+            `${subject.id}: Expected ${expectedMarks} / 100 in cert-score, got ${certScore}`
           );
           assert.ok(certDate.length > 4, `${subject.id}: Completion date missing`);
           assert.ok(certTime.length > 4, `${subject.id}: Completion time missing`);
 
-          const expectedIdPrefix = subject.code.split('-').slice(0, 2).join('-');
-          assert.match(certId, new RegExp(`^${expectedIdPrefix}-[A-Z0-9]{6}$`));
+          assert.match(
+            certId,
+            /^Verify:\s*pages4dev\.pages\.dev\/verify\/P4D1-[A-Za-z0-9\-_]+-[A-Z0-9]{6}$/,
+            `${subject.id}: Unexpected footer verification text: ${certId}`
+          );
+
+          // Verify stateless /verify/<token> works in a fresh browser context (no localStorage)
+          if (subject.id === 'python') {
+            const token = certId.split('/verify/')[1].trim();
+            const verifyCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+            const verifyPage = await verifyCtx.newPage();
+            try {
+              await verifyPage.goto(`${baseUrl}/verify/${token}`, { waitUntil: 'load' });
+              await verifyPage.getByTestId('verify-valid-badge').waitFor({ state: 'visible' });
+              assert.equal(
+                (await verifyPage.getByTestId('cert-student-name').innerText()).trim(),
+                studentName
+              );
+              const badToken = token.slice(0, -1) + (token.slice(-1) === 'A' ? 'B' : 'A');
+              await verifyPage.goto(`${baseUrl}/verify/${badToken}`, { waitUntil: 'load' });
+              await verifyPage.getByTestId('verify-invalid').waitFor({ state: 'visible' });
+
+              await verifyPage.goto(`${baseUrl}/verify`, { waitUntil: 'load' });
+              await verifyPage.getByTestId('verify-input').waitFor({ state: 'visible' });
+            } finally {
+              await verifyCtx.close();
+            }
+          }
 
           const [download] = await Promise.all([
             page.waitForEvent('download'),
@@ -674,7 +715,7 @@ const runTests = async () => {
 
           await verifyPngDownload(
             download,
-            /^MeritMark-Certificate-.*-Aarav-Sharma\.png$/
+            /^Pages4Dev-Certificate-.*-Aarav-Sharma\.png$/
           );
           await page.getByTestId('download-confirmation').waitFor({ state: 'visible' });
 

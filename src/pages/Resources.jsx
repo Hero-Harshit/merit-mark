@@ -207,6 +207,7 @@ const ResourceView = ({ subject, guide }) => {
             <article
               key={mod.id}
               id={`section-${mod.id}`}
+              className="mm-card-slant"
               style={styles.moduleCard}
             >
               <button
@@ -247,7 +248,7 @@ const ResourceView = ({ subject, guide }) => {
                         return (
                           <div
                             key={cIdx}
-                            className={spanFull ? 'resources-span-full' : undefined}
+                            className={`mm-card-slant-sm ${spanFull ? 'resources-span-full' : ''}`.trim()}
                             style={styles.conceptCard}
                           >
                             <div style={styles.conceptTerm}>
@@ -430,7 +431,7 @@ const styles = {
     alignItems: 'center',
     gap: '0.4rem',
     padding: '0.38rem 0.72rem',
-    borderRadius: '999px',
+    borderRadius: '0',
     fontSize: '0.84rem',
     fontWeight: '500',
     color: 'var(--ink-secondary)',
@@ -626,7 +627,7 @@ const styles = {
     fontSize: '0.72rem',
     fontWeight: '600',
     padding: '0.1rem 0.5rem',
-    borderRadius: '999px',
+    borderRadius: '0',
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: 'transparent',

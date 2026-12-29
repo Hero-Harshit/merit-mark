@@ -71,7 +71,7 @@ export async function loadSettings() {
         },
         {
           title: 'Encoding and Inspecting Binary Buffers Safely',
-          code: `const payload = Buffer.from('Merit Mark Verification', 'utf8');
+          code: `const payload = Buffer.from('Pages4Dev Verification', 'utf8');
 const base64Token = payload.toString('base64url');
 const decoded = Buffer.from(base64Token, 'base64url').toString(
   'utf8'

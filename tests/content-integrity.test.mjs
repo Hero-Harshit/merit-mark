@@ -14,6 +14,12 @@ import {
   formatCompletionDate,
   formatCompletionTime,
 } from '../src/utils/credential.js';
+import {
+  encodeCertificateToken,
+  decodeCertificateToken,
+  extractTokenFromInput,
+  buildVerificationUrl,
+} from '../src/utils/verification.js';
 import { buildCertificateFilename } from '../src/utils/certificateGenerator.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -313,45 +319,62 @@ test('Grading Utility: >= 50% threshold (14/30 fails, 15/30 passes) & grade boun
   assert.equal(calculateGrade(100), 'O');
 
   const pyQuestions = getQuestionsForSubject('python');
-  const fourteenCorrect = {};
+  // 10 easy (2 each = 20) + 9 medium (3 each = 27) = 47 / 100 -> FAIL
+  const fortySevenMarks = {};
   pyQuestions.forEach((q, idx) => {
-    fourteenCorrect[q.id] =
-      idx < 14
+    fortySevenMarks[q.id] =
+      idx < 19
         ? q.correctAnswer
         : q.options.find((opt) => opt !== q.correctAnswer);
   });
-  const failEval = evaluateAttempt(pyQuestions, fourteenCorrect);
-  assert.equal(failEval.correctCount, 14);
+  const failEval = evaluateAttempt(pyQuestions, fortySevenMarks);
+  assert.equal(failEval.correctCount, 19);
+  assert.equal(failEval.marksObtained, 47);
+  assert.equal(failEval.totalMarks, 100);
   assert.equal(failEval.attemptedCount, 30);
   assert.equal(failEval.passed, false);
   assert.equal(failEval.grade, 'F');
 
-  const fifteenCorrect = { ...fourteenCorrect };
-  fifteenCorrect[pyQuestions[14].id] = pyQuestions[14].correctAnswer;
-  const passEval = evaluateAttempt(pyQuestions, fifteenCorrect);
-  assert.equal(passEval.correctCount, 15);
+  // 10 easy (2 each = 20) + 10 medium (3 each = 30) = 50 / 100 -> PASS (Grade D)
+  const fiftyMarks = { ...fortySevenMarks };
+  fiftyMarks[pyQuestions[19].id] = pyQuestions[19].correctAnswer;
+  const passEval = evaluateAttempt(pyQuestions, fiftyMarks);
+  assert.equal(passEval.correctCount, 20);
+  assert.equal(passEval.marksObtained, 50);
+  assert.equal(passEval.totalMarks, 100);
   assert.equal(passEval.passed, true);
   assert.equal(passEval.grade, 'D');
+
+  // All 30 correct = 20 + 30 + 50 = 100 / 100 -> PASS (Grade O)
+  const allCorrect = {};
+  pyQuestions.forEach((q) => {
+    allCorrect[q.id] = q.correctAnswer;
+  });
+  const perfectEval = evaluateAttempt(pyQuestions, allCorrect);
+  assert.equal(perfectEval.marksObtained, 100);
+  assert.equal(perfectEval.totalMarks, 100);
+  assert.equal(perfectEval.passed, true);
+  assert.equal(perfectEval.grade, 'O');
 });
 
 test('Credential & Certificate Filename Helpers', () => {
-  const credId = generateCredentialId('MM-PY-102');
-  assert.match(credId, /^MM-PY-[A-Z0-9]{6}$/);
+  const credId = generateCredentialId('P4D-PY-102');
+  assert.match(credId, /^P4D-PY-[A-Z0-9]{6}$/);
 
   const roll = generateRollNumber();
-  assert.match(roll, /^MM27-\d{6}$/);
+  assert.match(roll, /^P4D27-\d{6}$/);
 
   const fixedDate = new Date('2026-12-26T19:45:12Z');
-  assert.ok(formatCompletionDate(fixedDate).length > 5);
-  assert.ok(formatCompletionTime(fixedDate).length > 5);
+  assert.match(formatCompletionDate(fixedDate), /^\d{2}\/\d{2}\/\d{4}$/);
+  assert.match(formatCompletionTime(fixedDate), /^\d{2}:\d{2}$/);
 
   assert.equal(
     buildCertificateFilename('Aarav Sharma', 'Python'),
-    'MeritMark-Certificate-Python-Aarav-Sharma.png'
+    'Pages4Dev-Certificate-Python-Aarav-Sharma.png'
   );
   assert.equal(
     buildCertificateFilename('  Jane O\'Connor  ', 'Node.js'),
-    'MeritMark-Certificate-Node-js-Jane-O-Connor.png'
+    'Pages4Dev-Certificate-Node-js-Jane-O-Connor.png'
   );
 });
 
@@ -362,7 +385,7 @@ test('Repository Readiness: .node-version is 22 and README.md exists', () => {
   assert.ok(fs.existsSync(README_PATH), 'Missing README.md');
 });
 
-test('Pass Wording & 2027 Consistency: zero "15 out of 30", "© 2027 Merit Mark", MM27-, no stale 2026 copyright/session IDs', () => {
+test('Pass Wording & 2027 Consistency: zero "15 out of 30", "© 2027 Pages4Dev", P4D27-, no stale 2026 copyright/session IDs', () => {
   const forbiddenPassCopy = [];
   const stale2026Hits = [];
 
@@ -372,7 +395,7 @@ test('Pass Wording & 2027 Consistency: zero "15 out of 30", "© 2027 Merit Mark"
     if (/15\s+out\s+of\s+30/i.test(content)) {
       forbiddenPassCopy.push(relPath);
     }
-    if (/(?:©|copyright)\s*2026|2026\s+Merit\s+Mark|MM26-/i.test(content)) {
+    if (/(?:©|copyright)\s*2026|2026\s+Pages4Dev|2026\s+Merit\s+Mark|MM26-|P4D26-/i.test(content)) {
       stale2026Hits.push(relPath);
     }
   }
@@ -389,15 +412,15 @@ test('Pass Wording & 2027 Consistency: zero "15 out of 30", "© 2027 Merit Mark"
   );
 
   const footerSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/Footer.jsx'), 'utf8');
-  assert.ok(footerSrc.includes('© 2027 Merit Mark'), 'Footer.jsx must display "© 2027 Merit Mark"');
+  assert.ok(footerSrc.includes('© 2027 Pages4Dev'), 'Footer.jsx must display "© 2027 Pages4Dev"');
 
   const credentialSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/utils/credential.js'), 'utf8');
-  assert.match(credentialSrc, /MM27-/, 'credential.js must generate MM27- session IDs');
+  assert.match(credentialSrc, /P4D27-/, 'credential.js must generate P4D27- session IDs');
 });
 
-test('Theme Palette, Certificate Aspect Ratio (1920/1358), and Unrounded Logos in source', () => {
+test('Theme Palette, Certificate Aspect Ratio (1920/1358), and Circular Logos in source', () => {
   const cssSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/index.css'), 'utf8');
-  for (const hex of ['#071220', '#0e2e21', '#d4b25f', '#ecd084', '#45b3a4', '#f2efe6']) {
+  for (const hex of ['#040d09', '#0e2e21', '#cfb05c', '#e6cb7a', '#3ea37e', '#f2efe6']) {
     assert.ok(
       cssSrc.toLowerCase().includes(hex),
       `src/index.css missing required theme color ${hex}`
@@ -415,15 +438,18 @@ test('Theme Palette, Certificate Aspect Ratio (1920/1358), and Unrounded Logos i
   );
   assert.match(certGenSrc, /CANVAS_WIDTH\s*=\s*1920/);
   assert.match(certGenSrc, /CANVAS_HEIGHT\s*=\s*1358/);
+  assert.match(certGenSrc, /\/certificate-bg\.webp/);
 
-  // Verify logo style definitions in Navbar.jsx, Footer.jsx, and Assessment.jsx have no non-zero borderRadius
-  const assertNoRoundedBorderRadius = (styleSnippet, label) => {
-    const matches = styleSnippet.matchAll(/borderRadius\s*:\s*([^,\n}]+)/gi);
+  // Verify logo style definitions in Navbar.jsx, Footer.jsx, and Assessment.jsx are circular (50%)
+  const assertCircularBorderRadius = (styleSnippet, label) => {
+    const matches = [...styleSnippet.matchAll(/borderRadius\s*:\s*([^,\n}]+)/gi)];
+    assert.ok(matches.length > 0, `${label} must define borderRadius: '50%'`);
     for (const m of matches) {
       const raw = m[1].trim().replace(/^['"]|['"]$/g, '');
-      assert.ok(
-        raw === '0' || raw === '0px',
-        `${label} must not have non-zero borderRadius (found: ${m[1].trim()})`
+      assert.equal(
+        raw,
+        '50%',
+        `${label} must have borderRadius '50%' (found: ${m[1].trim()})`
       );
     }
   };
@@ -431,12 +457,12 @@ test('Theme Palette, Certificate Aspect Ratio (1920/1358), and Unrounded Logos i
   const navbarSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/Navbar.jsx'), 'utf8');
   const brandMarkMatch = navbarSrc.match(/const BrandMark\s*=[\s\S]*?^\};/m);
   assert.ok(brandMarkMatch, 'Could not locate BrandMark in Navbar.jsx');
-  assertNoRoundedBorderRadius(brandMarkMatch[0], 'Navbar.jsx BrandMark');
+  assertCircularBorderRadius(brandMarkMatch[0], 'Navbar.jsx BrandMark');
 
   const footerSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/Footer.jsx'), 'utf8');
   const footerLogoStyle = footerSrc.match(/brandLogo:\s*\{[^}]*\}/);
   assert.ok(footerLogoStyle, 'Could not locate brandLogo style in Footer.jsx');
-  assertNoRoundedBorderRadius(footerLogoStyle[0], 'Footer.jsx brandLogo');
+  assertCircularBorderRadius(footerLogoStyle[0], 'Footer.jsx brandLogo');
 
   const assessmentSrc = fs.readFileSync(
     path.join(ROOT_DIR, 'src/pages/Assessment.jsx'),
@@ -444,10 +470,10 @@ test('Theme Palette, Certificate Aspect Ratio (1920/1358), and Unrounded Logos i
   );
   const assessmentLogoStyle = assessmentSrc.match(/topBarLogo:\s*\{[^}]*\}/);
   assert.ok(assessmentLogoStyle, 'Could not locate topBarLogo style in Assessment.jsx');
-  assertNoRoundedBorderRadius(assessmentLogoStyle[0], 'Assessment.jsx topBarLogo');
+  assertCircularBorderRadius(assessmentLogoStyle[0], 'Assessment.jsx topBarLogo');
   const assessmentLogoWrapStyle = assessmentSrc.match(/topBarLogoWrap:\s*\{[^}]*\}/);
   if (assessmentLogoWrapStyle) {
-    assertNoRoundedBorderRadius(assessmentLogoWrapStyle[0], 'Assessment.jsx topBarLogoWrap');
+    assertCircularBorderRadius(assessmentLogoWrapStyle[0], 'Assessment.jsx topBarLogoWrap');
   }
 });
 
@@ -495,4 +521,55 @@ test('InlineText Token Integrity: zero unbalanced ** outside backtick spans in q
     [],
     `Found unbalanced "**" markers outside backtick spans:\n${errors.join('\n')}`
   );
+});
+
+test('Stateless Verification Tokens: round-trip all 12 subjects, Unicode names, custom totalMarks, and tamper rejection', () => {
+  for (const subjectId of SUBJECT_IDS) {
+    const token = encodeCertificateToken({
+      studentName: 'Aarav Sharma',
+      subjectId,
+      marksObtained: 74,
+      totalMarks: 100,
+      submittedAtIso: '2027-03-14T09:30:00.000Z',
+    });
+    assert.match(token, /^P4D1-[A-Za-z0-9\-_]+-[A-Z0-9]{6}$/);
+    const decoded = decodeCertificateToken(token);
+    assert.equal(decoded.valid, true, `Failed decode for ${subjectId}`);
+    assert.equal(decoded.version, 1);
+    assert.equal(decoded.studentName, 'Aarav Sharma');
+    assert.equal(decoded.subjectId, subjectId);
+    assert.equal(decoded.marksObtained, 74);
+    assert.equal(decoded.totalMarks, 100);
+    assert.equal(decoded.score, 74);
+    assert.match(decoded.completionDate, /^\d{2}\/\d{2}\/\d{4}$/);
+    assert.match(decoded.completionTime, /^\d{2}:\d{2}$/);
+  }
+
+  // Hyphens, apostrophes, Unicode & non-100 future totalMarks
+  const unicodeToken = encodeCertificateToken({
+    studentName: "Mary-Jane O'Connor",
+    subjectId: 'python',
+    marksObtained: 120,
+    totalMarks: 150,
+    completionDate: '29/12/2027',
+    completionTime: '14:05',
+  });
+  const unicodeDecoded = decodeCertificateToken(unicodeToken);
+  assert.equal(unicodeDecoded.valid, true);
+  assert.equal(unicodeDecoded.studentName, "Mary-Jane O'Connor");
+  assert.equal(unicodeDecoded.marksObtained, 120);
+  assert.equal(unicodeDecoded.totalMarks, 150);
+  assert.equal(unicodeDecoded.score, 80);
+
+  // URL extraction helper
+  const url = buildVerificationUrl(unicodeToken);
+  assert.ok(url.startsWith('https://pages4dev.pages.dev/verify/P4D1-'));
+  assert.equal(extractTokenFromInput(url), unicodeToken);
+
+  // Tamper rejection (flip last char)
+  const lastChar = unicodeToken.slice(-1);
+  const tampered = unicodeToken.slice(0, -1) + (lastChar === 'A' ? 'B' : 'A');
+  assert.equal(decodeCertificateToken(tampered).valid, false);
+  assert.equal(decodeCertificateToken('P4D1-not-valid').valid, false);
+  assert.equal(decodeCertificateToken('').valid, false);
 });

@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { Printer, ChevronLeft, Download, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, Download, CheckCircle2, Link2, Check } from 'lucide-react';
 import { getCredential, getAssessmentResult } from '../utils/storage';
 import { isPassing } from '../utils/grading';
 import { getSubjectById } from '../data/subjects';
 import { downloadCertificatePng } from '../utils/certificateGenerator';
+import {
+  buildVerificationUrl,
+  encodeCertificateToken,
+} from '../utils/verification';
+import CertificateSheet from '../components/CertificateSheet';
 import Button from '../components/Button';
 
 const Certificate = () => {
@@ -14,6 +19,15 @@ const Certificate = () => {
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadInfo, setDownloadInfo] = useState(null);
   const [downloadError, setDownloadError] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const verificationToken = useMemo(() => {
+    if (!credential) return '';
+    if (typeof credential.verificationToken === 'string' && credential.verificationToken.trim()) {
+      return credential.verificationToken.trim();
+    }
+    return encodeCertificateToken(credential);
+  }, [credential]);
 
   const hasValidCounts =
     Boolean(credential) &&
@@ -31,35 +45,47 @@ const Certificate = () => {
       (typeof credential.subjectName === 'string' &&
         credential.subjectName.trim().length > 0));
 
+  const hasWeightedMarks =
+    Boolean(credential) &&
+    typeof credential.marksObtained === 'number' &&
+    Number.isFinite(credential.marksObtained) &&
+    typeof credential.totalMarks === 'number' &&
+    Number.isFinite(credential.totalMarks) &&
+    credential.totalMarks > 0 &&
+    credential.marksObtained >= 0 &&
+    credential.marksObtained <= credential.totalMarks;
+
   const isValidCredential =
     Boolean(credential) &&
     typeof credential.studentName === 'string' &&
     credential.studentName.trim().length > 0 &&
     hasValidCounts &&
     hasValidSubject &&
-    isPassing(credential.score, credential.correctCount, credential.totalQuestions);
+    isPassing(
+      credential.score,
+      hasWeightedMarks ? credential.marksObtained : credential.correctCount,
+      hasWeightedMarks ? credential.totalMarks : credential.totalQuestions
+    );
 
   if (!isValidCredential) {
     return <Navigate to={getAssessmentResult() ? '/result' : '/'} replace />;
   }
 
-  const scorePct = Math.round(
-    (credential.correctCount / credential.totalQuestions) * 100
-  );
-  const scoreDisplay = `${credential.correctCount} / ${credential.totalQuestions} (${scorePct}%)`;
+  const scoreObtained = hasWeightedMarks ? credential.marksObtained : credential.score;
+  const scoreTotal = hasWeightedMarks ? credential.totalMarks : 100;
+  const scoreDisplay = `${scoreObtained} / ${scoreTotal}`;
 
   const subjectName =
-    typeof credential.subjectName === 'string' ? credential.subjectName : '';
+    typeof credential.subjectName === 'string' && credential.subjectName.trim()
+      ? credential.subjectName.trim()
+      : '';
   const paperTitle =
     typeof credential.paperTitle === 'string' && credential.paperTitle.trim()
-      ? credential.paperTitle
+      ? credential.paperTitle.trim()
       : typeof credential.certification === 'string' && credential.certification.trim()
-        ? credential.certification
+        ? credential.certification.trim()
         : 'Online Assessment';
-  const subjectDisplay =
-    subjectName && !paperTitle.toLowerCase().includes(subjectName.toLowerCase())
-      ? `${subjectName}: ${paperTitle}`
-      : paperTitle;
+  const subjectDisplay = subjectName || paperTitle;
 
   const completionDate =
     typeof credential.completionDate === 'string' && credential.completionDate
@@ -70,16 +96,35 @@ const Certificate = () => {
   const completionTime =
     typeof credential.completionTime === 'string' ? credential.completionTime : '';
 
+  const handleCopyLink = async () => {
+    const url = buildVerificationUrl(verificationToken);
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const temp = document.createElement('textarea');
+      temp.value = url;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+    }
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2200);
+  };
+
   const handleDownloadPng = async () => {
     if (isDownloading) return;
     setIsDownloading(true);
     setDownloadError('');
     try {
-      const result = await downloadCertificatePng(credential);
+      const result = await downloadCertificatePng({
+        ...credential,
+        verificationToken,
+      });
       setDownloadInfo(result);
     } catch (err) {
       setDownloadError(
-        err?.message || 'Could not create the PNG. Try Print / Save as PDF instead.'
+        err?.message || 'Could not create the PNG. Try again.'
       );
     } finally {
       setIsDownloading(false);
@@ -95,6 +140,15 @@ const Certificate = () => {
 
         <div style={styles.actionButtonsGroup}>
           <Button
+            variant="secondary"
+            type="button"
+            onClick={handleCopyLink}
+            data-testid="btn-copy-verify-link"
+          >
+            {copiedLink ? <Check size={16} /> : <Link2 size={16} />}
+            {copiedLink ? 'Copied' : 'Copy link'}
+          </Button>
+          <Button
             variant="primary"
             type="button"
             onClick={handleDownloadPng}
@@ -102,15 +156,7 @@ const Certificate = () => {
             data-testid="btn-download-certificate"
           >
             <Download size={16} />
-            {isDownloading ? 'Saving...' : 'Download PNG'}
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => window.print()}
-            data-testid="btn-print-certificate"
-          >
-            <Printer size={16} /> Print / PDF
+            {isDownloading ? 'Saving...' : 'Download'}
           </Button>
         </div>
       </div>
@@ -136,90 +182,16 @@ const Certificate = () => {
       )}
 
       <div className="certificate-stage" data-testid="certificate-preview">
-        <div className="certificate-sheet print-certificate-sheet">
-          <div className="certificate-outer-border">
-            <div className="certificate-inner-border">
-              <span className="cert-corner cert-corner-tl" aria-hidden="true" />
-              <span className="cert-corner cert-corner-tr" aria-hidden="true" />
-              <span className="cert-corner cert-corner-bl" aria-hidden="true" />
-              <span className="cert-corner cert-corner-br" aria-hidden="true" />
-
-              <div className="cert-sheet-header">
-                <span className="cert-sheet-logo-wrap">
-                  <img
-                    src="/merit-mark-logo.png"
-                    alt="Merit Mark logo"
-                    width={66}
-                    height={66}
-                    className="cert-sheet-logo-img"
-                  />
-                </span>
-                <div className="cert-sheet-board-title">MERIT MARK</div>
-              </div>
-
-              <div className="cert-sheet-ornament-row">
-                <span className="cert-sheet-ornament-line" />
-                <span className="cert-sheet-ornament-diamond" />
-                <span className="cert-sheet-ornament-line" />
-              </div>
-
-              <div className="cert-sheet-body">
-                <div className="cert-sheet-heading">Certificate of Merit</div>
-                <p className="cert-sheet-presented">Awarded to</p>
-
-                <h2 className="cert-sheet-student-name" data-testid="cert-student-name">
-                  {credential.studentName}
-                </h2>
-
-                <p className="cert-sheet-course-label">for passing the online test in</p>
-
-                <h3 className="cert-sheet-course-title" data-testid="cert-subject">
-                  {subjectDisplay}
-                </h3>
-
-                <div className="cert-sheet-score-box">
-                  <div className="cert-sheet-score-metric">
-                    <span className="cert-sheet-metric-label">Score</span>
-                    <span className="cert-sheet-metric-value" data-testid="cert-score">
-                      {scoreDisplay}
-                    </span>
-                  </div>
-                  <div className="cert-sheet-score-sep" />
-                  <div className="cert-sheet-score-metric">
-                    <span className="cert-sheet-metric-label">Grade</span>
-                    <span className="cert-sheet-metric-grade">{credential.grade || 'D'}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="certificate-footer-grid">
-                <div className="cert-sheet-footer-col">
-                  <span className="cert-sheet-footer-label">Date &amp; time</span>
-                  <span className="cert-sheet-footer-value" data-testid="cert-date">
-                    {completionDate}
-                  </span>
-                  {completionTime && (
-                    <span className="cert-sheet-footer-time" data-testid="cert-time">
-                      {completionTime}
-                    </span>
-                  )}
-                </div>
-
-                <div className="cert-sheet-footer-col-center">
-                  <span className="cert-sheet-footer-label">Certificate ID</span>
-                  <span className="cert-sheet-footer-mono" data-testid="cert-id">
-                    {credential.credentialId}
-                  </span>
-                </div>
-
-                <div className="cert-sheet-footer-col-right">
-                  <div className="cert-sheet-sig-line">Merit Mark</div>
-                  <span className="cert-sheet-footer-label">Independent Testing</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <CertificateSheet
+          version={1}
+          studentName={credential.studentName}
+          subjectDisplay={subjectDisplay}
+          scoreDisplay={scoreDisplay}
+          completionTime={completionTime}
+          completionDate={completionDate}
+          verificationToken={verificationToken}
+          fallbackId={credential.credentialId}
+        />
       </div>
     </div>
   );

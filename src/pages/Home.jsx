@@ -55,52 +55,26 @@ const Home = () => {
             </p>
           </div>
 
-          {/* Redesigned midnight-pine & satin-gold certificate preview (A4 landscape 1.414:1) */}
+          {/* Premium emerald & gold-foil certificate preview (A4 landscape 1920/1358) */}
           <div className="hero-preview-wrap" aria-label="Sample Certificate of Merit layout">
-            <div className="hero-cert-card">
-              <div className="hero-cert-outer">
-                <div className="hero-cert-inner">
-                  <span className="cert-corner cert-corner-tl" aria-hidden="true" />
-                  <span className="cert-corner cert-corner-tr" aria-hidden="true" />
-                  <span className="cert-corner cert-corner-bl" aria-hidden="true" />
-                  <span className="cert-corner cert-corner-br" aria-hidden="true" />
-
-                  <div className="hero-cert-brand">
-                    <span className="hero-cert-logo-wrap">
-                      <img
-                        src="/merit-mark-logo.png"
-                        alt="Merit Mark logo"
-                        width={42}
-                        height={42}
-                        className="hero-cert-logo"
-                      />
-                    </span>
-                    <div className="hero-cert-top">MERIT MARK</div>
-                    <div className="hero-cert-ornament">
-                      <span className="hero-cert-orn-line" />
-                      <span className="hero-cert-orn-diamond" />
-                      <span className="hero-cert-orn-line" />
-                    </div>
+            <div className="hero-cert-card cert-premium-surface">
+              <div className="cert-premium-overlay">
+                <div className="cert-premium-title">Certificate of Merit</div>
+                <div className="cert-premium-awarded">AWARDED TO</div>
+                <div className="cert-premium-name">Your Name</div>
+                <div className="cert-premium-line" />
+                <div className="cert-premium-subject">
+                  For Demonstrating Proficiency in &ldquo;Subject&rdquo;
+                </div>
+                <div className="cert-premium-pill">
+                  <div className="cert-premium-pill-col">
+                    <div className="cert-premium-pill-label">SCORE</div>
+                    <div className="cert-premium-pill-value">XX / 100</div>
                   </div>
-
-                  <div className="hero-cert-body">
-                    <div className="hero-cert-heading">Certificate of Merit</div>
-                    <div className="hero-cert-awarded">AWARDED TO</div>
-                    <div className="hero-cert-name">Your Name</div>
-                    <div className="hero-cert-line" />
-                    <div className="hero-cert-subject">Python, SQL, React, and more</div>
-                  </div>
-
-                  <div className="hero-cert-meta-row">
-                    <div>
-                      <div className="hero-cert-meta-label">Score</div>
-                      <div className="hero-cert-meta-value">24 / 30</div>
-                    </div>
-                    <div className="hero-cert-meta-sep" />
-                    <div>
-                      <div className="hero-cert-meta-label">Date &amp; Time</div>
-                      <div className="hero-cert-meta-value-teal">Auto-stamped</div>
-                    </div>
+                  <div className="cert-premium-pill-sep" />
+                  <div className="cert-premium-pill-col">
+                    <div className="cert-premium-pill-label">DATE &amp; TIME</div>
+                    <div className="cert-premium-pill-gold">Auto-stamped</div>
                   </div>
                 </div>
               </div>
@@ -215,7 +189,7 @@ const styles = {
   stepsSection: {
     padding: 'clamp(2.5rem, 5vw, 3.75rem) 0',
     borderTop: '1px solid var(--border-light)',
-    background: 'rgba(6, 15, 25, 0.42)',
+    background: 'rgba(4, 14, 9, 0.45)',
   },
   stepsHeading: {
     fontSize: 'clamp(1.35rem, 2.2vw, 1.65rem)',

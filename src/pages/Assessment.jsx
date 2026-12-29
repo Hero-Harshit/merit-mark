@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { getSubjectById } from '../data/subjects';
 import { getQuestionsForSubject } from '../data/questions';
-import { evaluateAttempt } from '../utils/grading';
+import { evaluateAttempt, getQuestionMarks } from '../utils/grading';
 import {
   generateRollNumber,
   formatCompletionDate,
@@ -68,6 +68,7 @@ const AssessmentSession = ({ subject, questions }) => {
 
   const [hasStarted, setHasStarted] = useState(() => Boolean(saved?.hasStarted));
   const [declarationChecked, setDeclarationChecked] = useState(false);
+  const [nameError, setNameError] = useState('');
   const [candidateName, setCandidateName] = useState(() =>
     typeof saved?.candidateName === 'string' ? saved.candidateName : ''
   );
@@ -181,6 +182,8 @@ const AssessmentSession = ({ subject, questions }) => {
       rollNumber,
       score: evaluation.scorePercent,
       scoreRounded: Math.round(evaluation.scorePercent),
+      marksObtained: evaluation.marksObtained,
+      totalMarks: evaluation.totalMarks,
       correctCount: evaluation.correctCount,
       attemptedCount: evaluation.attemptedCount,
       totalQuestions: evaluation.totalQuestions,
@@ -226,14 +229,20 @@ const AssessmentSession = ({ subject, questions }) => {
   }, [hasStarted, timeLeft, finalizeSubmission]);
 
   const handleBeginExam = () => {
+    const trimmedName = candidateName.trim();
+    if (!trimmedName) {
+      setNameError('Enter your full name to start the test.');
+      return;
+    }
     if (!declarationChecked) return;
+    setNameError('');
     clearCredential();
     const initialVisited = questions[0] ? [questions[0].id] : [1];
     setVisited(initialVisited);
     saveAssessmentState({
       subjectId: subject.id,
       hasStarted: true,
-      candidateName,
+      candidateName: trimmedName,
       rollNumber,
       currentIndex: 0,
       answers: {},
@@ -241,6 +250,7 @@ const AssessmentSession = ({ subject, questions }) => {
       visited: initialVisited,
       timeLeft: EXAM_DURATION_SECONDS,
     });
+    setCandidateName(trimmedName);
     setHasStarted(true);
   };
 
@@ -335,14 +345,14 @@ const AssessmentSession = ({ subject, questions }) => {
             <span style={styles.topBarBrand}>
               <span style={styles.topBarLogoWrap}>
                 <img
-                  src="/merit-mark-logo.png"
-                  alt="Merit Mark logo"
+                  src="/pages4dev-logo.webp"
+                  alt="Pages4Dev logo"
                   width={26}
                   height={26}
                   style={styles.topBarLogo}
                 />
               </span>
-              <span>Merit Mark</span>
+              <span>Pages4Dev</span>
             </span>
           </div>
         </header>
@@ -361,6 +371,10 @@ const AssessmentSession = ({ subject, questions }) => {
                   <strong style={styles.specVal}>{totalQuestions}</strong>
                 </div>
                 <div style={styles.specItem}>
+                  <span style={styles.specLabel}>Total marks</span>
+                  <strong style={styles.specVal}>100</strong>
+                </div>
+                <div style={styles.specItem}>
                   <span style={styles.specLabel}>Time</span>
                   <strong style={styles.specVal} data-testid="assessment-timer-preview">
                     {formatTimer(EXAM_DURATION_SECONDS)}
@@ -375,9 +389,9 @@ const AssessmentSession = ({ subject, questions }) => {
               </div>
 
               <ul style={styles.rulesList}>
-                <li>10 easy, 10 medium, and 10 extremely hard questions.</li>
+                <li>10 easy (2 marks each = 20), 10 medium (3 marks each = 30), and 10 hard (5 marks each = 50). Total: 100 marks.</li>
                 <li>No negative marking. Auto-submits when the timer hits 00:00.</li>
-                <li>Free to take. Pass with 50% or higher to download your certificate.</li>
+                <li>Free to take. Pass with 50% (50 / 100) or higher to download your certificate.</li>
               </ul>
 
               <div style={styles.legendRow}>
@@ -419,7 +433,7 @@ const AssessmentSession = ({ subject, questions }) => {
                   variant="primary"
                   size="lg"
                   type="button"
-                  disabled={!declarationChecked}
+                  disabled={!declarationChecked || !candidateName.trim()}
                   onClick={handleBeginExam}
                   data-testid="btn-begin-assessment"
                 >
@@ -432,16 +446,29 @@ const AssessmentSession = ({ subject, questions }) => {
               <h2 style={styles.sideHeading}>Your details</h2>
               <div style={styles.inputGroup}>
                 <label htmlFor="cand-name-prefill" style={styles.inputLabel}>
-                  Name (optional)
+                  Full name <span style={{ color: 'var(--error)' }}>*</span>
                 </label>
                 <input
                   id="cand-name-prefill"
                   type="text"
+                  required
                   value={candidateName}
-                  onChange={(e) => setCandidateName(e.target.value)}
-                  placeholder="For your scorecard"
+                  onChange={(e) => {
+                    setCandidateName(e.target.value);
+                    if (nameError) setNameError('');
+                  }}
+                  placeholder="Enter your full name"
                   style={styles.candInput}
                 />
+                {nameError ? (
+                  <p style={{ fontSize: '0.78rem', color: 'var(--error)', marginTop: '0.2rem' }}>
+                    {nameError}
+                  </p>
+                ) : (
+                  <p style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: '0.2rem' }}>
+                    Required. Printed on your certificate.
+                  </p>
+                )}
               </div>
               <div style={styles.sideMeta}>
                 <div style={styles.metaPair}>
@@ -540,6 +567,9 @@ const AssessmentSession = ({ subject, questions }) => {
             <div style={styles.qBadges}>
               <span style={{ ...styles.tierBadge, ...activeTierBadgeStyle }}>
                 {currentQ.difficultyLabel}
+              </span>
+              <span style={styles.topicBadge}>
+                {getQuestionMarks(currentQ)} marks
               </span>
               <span style={styles.topicBadge}>
                 <InlineText text={currentQ.topic} />
@@ -740,7 +770,7 @@ const AssessmentSession = ({ subject, questions }) => {
           aria-modal="true"
           aria-labelledby="submit-modal-title"
         >
-          <div style={styles.modalCard}>
+          <div className="mm-card-slant" style={styles.modalCard}>
             <h2 style={styles.modalTitle} id="submit-modal-title">
               Submit your {subject.name} test?
             </h2>
@@ -808,14 +838,13 @@ const styles = {
     overflow: 'hidden',
     display: 'block',
     flexShrink: 0,
-    borderRadius: 0,
+    borderRadius: '50%',
   },
   topBarLogo: {
     width: '100%',
     height: '100%',
-    borderRadius: 0,
+    borderRadius: '50%',
     objectFit: 'cover',
-    transform: 'scale(1.08)',
     display: 'block',
   },
   backLink: {
@@ -864,7 +893,7 @@ const styles = {
   },
   specStrip: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
     gap: '0.75rem',
     padding: '0.95rem 1rem',
     background: 'var(--bg-code)',

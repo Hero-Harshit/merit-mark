@@ -154,7 +154,7 @@ describe('Challenger Boundary & Resilience Regressions', () => {
       await page.goto(baseUrl, { waitUntil: 'networkidle' });
       await page.evaluate(() => {
         localStorage.setItem(
-          'merit_mark_assessment_result',
+          'pages4dev_assessment_result',
           JSON.stringify({
             subjectId: 'html',
             subjectName: 'HTML',
@@ -192,7 +192,7 @@ describe('Challenger Boundary & Resilience Regressions', () => {
       await page.goto(baseUrl, { waitUntil: 'networkidle' });
       await page.evaluate(() => {
         localStorage.setItem(
-          'merit_mark_assessment_state',
+          'pages4dev_assessment_state',
           JSON.stringify({
             subjectId: 'html',
             hasStarted: true,
@@ -226,9 +226,9 @@ describe('Challenger Boundary & Resilience Regressions', () => {
       await page.evaluate(() => {
         localStorage.clear();
         localStorage.setItem(
-          'merit_mark_credential',
+          'pages4dev_credential',
           JSON.stringify({
-            credentialId: 'MM-HTML-494',
+            credentialId: 'P4D-HTML-494',
             subjectId: 'html',
             subjectName: 'HTML',
             studentName: 'Forged Boundary',

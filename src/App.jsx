@@ -10,6 +10,7 @@ const Resources = lazy(() => import('./pages/Resources'));
 const Assessment = lazy(() => import('./pages/Assessment'));
 const Result = lazy(() => import('./pages/Result'));
 const Certificate = lazy(() => import('./pages/Certificate'));
+const Verify = lazy(() => import('./pages/Verify'));
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -55,6 +56,8 @@ const App = () => {
             <Route path="/assessment/:subjectId" element={<Assessment />} />
             <Route path="/result" element={<Result />} />
             <Route path="/certificate" element={<Certificate />} />
+            <Route path="/verify" element={<Verify />} />
+            <Route path="/verify/:token" element={<Verify />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

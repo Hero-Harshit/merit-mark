@@ -30,12 +30,13 @@ const Certifications = () => {
       </div>
 
       <div style={styles.controls}>
-        <div style={styles.searchWrap}>
+        <div className="mm-search-slant" style={styles.searchWrap}>
           <Search size={17} style={styles.searchIcon} aria-hidden="true" />
           <input
             type="search"
             aria-label="Search tests"
             placeholder="Search subjects..."
+            className="mm-search-slant-input"
             style={styles.searchInput}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -50,7 +51,7 @@ const Certifications = () => {
                 key={cat}
                 type="button"
                 onClick={() => setActiveCategory(cat)}
-                className={active ? undefined : 'nav-item-link'}
+                className={`mm-chip-slant ${active ? 'active' : ''}`.trim()}
                 style={{
                   ...styles.tabBtn,
                   ...(active ? styles.tabBtnActive : {}),

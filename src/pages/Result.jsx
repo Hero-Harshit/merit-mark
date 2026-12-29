@@ -15,6 +15,7 @@ import {
   formatCompletionDate,
   formatCompletionTime,
 } from '../utils/credential';
+import { encodeCertificateToken } from '../utils/verification';
 import { getSubjectById } from '../data/subjects';
 import { getQuestionsForSubject } from '../data/questions';
 import Button from '../components/Button';
@@ -51,7 +52,7 @@ const Result = () => {
   const rollNumber =
     typeof result.rollNumber === 'string' && result.rollNumber.trim()
       ? result.rollNumber
-      : 'MM27-100001';
+      : 'P4D27-100001';
   const completionDate =
     typeof result.completionDate === 'string' ? result.completionDate : '';
   const completionTime =
@@ -63,9 +64,18 @@ const Result = () => {
     result.answers && typeof result.answers === 'object' && !Array.isArray(result.answers)
       ? result.answers
       : {};
-  const score = (correctCount / totalQuestions) * 100;
+  const hasWeightedMarks =
+    typeof result.marksObtained === 'number' &&
+    Number.isFinite(result.marksObtained) &&
+    typeof result.totalMarks === 'number' &&
+    Number.isFinite(result.totalMarks) &&
+    result.totalMarks > 0;
+  const liveEval = evaluateAttempt(questions, answers);
+  const marksObtained = hasWeightedMarks ? result.marksObtained : liveEval.marksObtained;
+  const totalMarks = hasWeightedMarks ? result.totalMarks : liveEval.totalMarks || 100;
+  const score = totalMarks > 0 ? (marksObtained / totalMarks) * 100 : 0;
 
-  const passed = isPassing(score, correctCount, totalQuestions);
+  const passed = isPassing(score, marksObtained, totalMarks);
   const roundedScore = Math.round(score);
   const grade = passed ? calculateGrade(score) : 'F';
   const passThresholdPercent = subject.passThresholdPercent || 50;
@@ -102,13 +112,17 @@ const Result = () => {
       certification: subject.title,
       studentName: trimmedName,
       score: roundedScore,
+      marksObtained,
+      totalMarks,
       correctCount,
       totalQuestions,
       grade,
       completionDate: finalCompletionDate,
       completionTime: finalCompletionTime,
+      submittedAtIso: result.submittedAtIso || new Date().toISOString(),
       issueDate: finalCompletionDate,
     };
+    credential.verificationToken = encodeCertificateToken(credential);
 
     saveCredential(credential);
     navigate('/certificate');
@@ -116,7 +130,7 @@ const Result = () => {
 
   return (
     <div className="animate-fade-in portal-container" style={styles.container}>
-      <div style={styles.card}>
+      <div className="mm-card-slant" style={styles.card}>
         {/* Top Row */}
         <div style={styles.header}>
           <div>
@@ -133,7 +147,7 @@ const Result = () => {
                 {roundedScore}%
               </span>
               <span data-testid="result-fraction-value" style={styles.fraction}>
-                {correctCount} / {totalQuestions}
+                {marksObtained} / {totalMarks} marks
               </span>
             </h1>
           </div>
@@ -155,6 +169,7 @@ const Result = () => {
         {/* Meta line */}
         <div style={styles.metaRow}>
           <span>Grade: <strong>{grade}</strong></span>
+          <span>Correct: <strong>{correctCount} / {totalQuestions}</strong></span>
           <span>Date: <strong>{displayDate}</strong></span>
           {displayTime && <span>Time: <strong>{displayTime}</strong></span>}
           <span>Pass mark: <strong>{passThresholdPercent}%</strong></span>
@@ -162,7 +177,7 @@ const Result = () => {
 
         {/* Pass / Fail Box */}
         {passed ? (
-          <div style={styles.claimBox} data-testid="certificate-claim-section">
+          <div className="mm-card-slant-sm" style={styles.claimBox} data-testid="certificate-claim-section">
             <h2 style={styles.boxHeading}>You passed. Get your certificate.</h2>
             <p style={styles.boxSub}>
               Enter your name as you want it printed on your free {subject.name} Certificate of Merit.
@@ -197,7 +212,7 @@ const Result = () => {
             </form>
           </div>
         ) : (
-          <div style={styles.failBox} data-testid="result-not-qualified-box">
+          <div className="mm-card-slant-sm" style={styles.failBox} data-testid="result-not-qualified-box">
             <h2 style={styles.failHeading}>Not quite there yet</h2>
             <p style={styles.failText}>
               You need at least {passThresholdPercent}% to unlock a certificate. Check the free {subject.name} guide and try again.
@@ -389,7 +404,7 @@ const styles = {
     alignItems: 'center',
     gap: '0.38rem',
     padding: '0.38rem 0.85rem',
-    borderRadius: '999px',
+    borderRadius: '0',
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: 'transparent',
@@ -574,7 +589,7 @@ const styles = {
     fontSize: '0.74rem',
     fontWeight: '600',
     padding: '0.16rem 0.55rem',
-    borderRadius: '999px',
+    borderRadius: '0',
   },
   reviewQuestion: {
     fontSize: '0.94rem',

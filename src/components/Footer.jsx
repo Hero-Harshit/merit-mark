@@ -19,14 +19,14 @@ const Footer = () => {
             <Link to="/" style={styles.brandRow}>
               <span style={styles.brandLogoWrap}>
                 <img
-                  src="/merit-mark-logo.png"
-                  alt="Merit Mark logo"
+                  src="/pages4dev-logo.webp"
+                  alt="Pages4Dev logo"
                   width={30}
                   height={30}
                   style={styles.brandLogo}
                 />
               </span>
-              <span style={styles.brand}>Merit Mark</span>
+              <span style={styles.brand}>Pages4Dev</span>
             </Link>
             <p style={styles.tagline}>
               Free online tests and study guides for students.
@@ -55,7 +55,7 @@ const Footer = () => {
         </div>
 
         <div style={styles.bottomRow}>
-          <span>© 2027 Merit Mark</span>
+          <span>© 2027 Pages4Dev</span>
           <span>100% free. Pass mark: 50%.</span>
         </div>
       </div>
@@ -65,7 +65,7 @@ const Footer = () => {
 
 const styles = {
   footer: {
-    background: 'rgba(5, 13, 24, 0.72)',
+    background: 'rgba(3, 12, 8, 0.72)',
     borderTop: '1px solid rgba(212, 178, 95, 0.18)',
     marginTop: 'auto',
     padding: '2.25rem 0 1.65rem',
@@ -96,12 +96,13 @@ const styles = {
     overflow: 'hidden',
     display: 'block',
     flexShrink: 0,
+    borderRadius: '50%',
   },
   brandLogo: {
     width: '100%',
     height: '100%',
     objectFit: 'cover',
-    transform: 'scale(1.08)',
+    borderRadius: '50%',
     display: 'block',
   },
   brand: {

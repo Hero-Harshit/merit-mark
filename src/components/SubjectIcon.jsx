@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * Recognizable, lightweight inline SVG symbols for each Merit Mark subject.
+ * Recognizable, lightweight inline SVG symbols for each Pages4Dev subject.
  * Keeps bundle size tiny with zero extra icon dependencies.
  */
 const SubjectIcon = ({ subjectId, size = 16, style = {} }) => {

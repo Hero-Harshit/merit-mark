@@ -72,7 +72,7 @@ const Button = ({
       style={combinedStyle}
       onClick={onClick}
       disabled={disabled}
-      className={`${variantClass} ${className}`.trim()}
+      className={`mm-btn ${variantClass} ${className}`.trim()}
       {...props}
     >
       {children}

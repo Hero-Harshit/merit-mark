@@ -1,3 +1,5 @@
+import { buildDisplayVerificationUrl, encodeCertificateToken } from './verification.js';
+
 const CANVAS_WIDTH = 1920;
 const CANVAS_HEIGHT = 1358;
 
@@ -19,7 +21,7 @@ const sanitizeFilenamePart = (value, fallback) => {
 export const buildCertificateFilename = (studentName, subjectName) => {
   const safeSubject = sanitizeFilenamePart(subjectName, 'Subject');
   const safeStudent = sanitizeFilenamePart(studentName, 'Candidate');
-  return `MeritMark-Certificate-${safeSubject}-${safeStudent}.png`;
+  return `Pages4Dev-Certificate-${safeSubject}-${safeStudent}.png`;
 };
 
 const drawFittedCenteredText = (
@@ -63,66 +65,46 @@ const drawRoundedRect = (ctx, x, y, width, height, radius) => {
   ctx.closePath();
 };
 
-const drawCornerOrnament = (ctx, x, y, dx, dy) => {
-  ctx.save();
-  ctx.strokeStyle = '#ecd084';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(x, y + dy * 54);
-  ctx.lineTo(x, y);
-  ctx.lineTo(x + dx * 54, y);
-  ctx.stroke();
-
-  ctx.fillStyle = '#d4b25f';
-  ctx.beginPath();
-  ctx.arc(x + dx * 16, y + dy * 16, 4.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-};
-
-const loadLogoImage = () => {
+const loadTemplateImage = () => {
   if (typeof Image === 'undefined') return Promise.resolve(null);
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
-    img.src = '/merit-mark-logo.png';
+    img.src = '/certificate-bg.webp';
   });
 };
 
-const drawBrandMark = (ctx, cx, cy, size, logoImage) => {
-  ctx.save();
-  const half = size / 2;
-  ctx.beginPath();
-  ctx.rect(cx - half, cy - half, size, size);
-  ctx.clip();
+const drawFallbackBackground = (ctx) => {
+  const cx = CANVAS_WIDTH / 2;
+  const bgGradient = ctx.createLinearGradient(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  bgGradient.addColorStop(0, '#011a0c');
+  bgGradient.addColorStop(0.5, '#022713');
+  bgGradient.addColorStop(1, '#01180b');
+  ctx.fillStyle = bgGradient;
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-  if (logoImage) {
-    // Slightly scale up to crop the faint edge baked into the logo image
-    const drawSize = size * 1.08;
-    ctx.drawImage(logoImage, cx - drawSize / 2, cy - drawSize / 2, drawSize, drawSize);
-  } else {
-    ctx.fillStyle = '#0e2e21';
-    ctx.fillRect(cx - half, cy - half, size, size);
-    ctx.fillStyle = '#ecd084';
-    ctx.font = `700 ${Math.round(size * 0.52)}px "Segoe UI", system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('M', cx, cy + 2);
-  }
-  ctx.restore();
+  ctx.strokeStyle = '#d4b25f';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(48, 48, CANVAS_WIDTH - 96, CANVAS_HEIGHT - 96);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ecd084';
+  ctx.font = '700 32px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('P A G E S 4 D E V', cx, 265);
 };
 
 /**
  * Renders a high-resolution 1920x1358 Certificate of Merit onto an HTML5 Canvas
- * matching the Merit Mark midnight-navy, pine, teal, and satin-gold theme.
+ * using the Pages4Dev emerald & gold-foil certificate template.
  * @param {object} credential
  * @param {HTMLCanvasElement} canvas
- * @param {HTMLImageElement | null} [logoImage]
+ * @param {HTMLImageElement | null} [templateImage]
  * @returns {HTMLCanvasElement}
  */
-export const renderCertificateToCanvas = (credential, canvas, logoImage = null) => {
+export const renderCertificateToCanvas = (credential, canvas, templateImage = null) => {
   if (!canvas || typeof canvas.getContext !== 'function') {
     throw new Error('A valid canvas element is required to render the certificate.');
   }
@@ -136,230 +118,171 @@ export const renderCertificateToCanvas = (credential, canvas, logoImage = null) 
   const ctx = canvas.getContext('2d');
   const cx = CANVAS_WIDTH / 2;
 
-  // Deep midnight-navy -> pine background matching the website and logo
-  const bgGradient = ctx.createLinearGradient(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-  bgGradient.addColorStop(0, '#071220');
-  bgGradient.addColorStop(0.5, '#0b2029');
-  bgGradient.addColorStop(1, '#0e2e21');
-  ctx.fillStyle = bgGradient;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-  // Subtle ambient teal center lift (matte, no harsh neon glow)
-  const liftGrad = ctx.createRadialGradient(cx, 540, 80, cx, 540, 820);
-  liftGrad.addColorStop(0, 'rgba(69, 179, 164, 0.14)');
-  liftGrad.addColorStop(1, 'rgba(7, 18, 32, 0)');
-  ctx.fillStyle = liftGrad;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-  // Outer satin-gold frame
-  ctx.strokeStyle = '#d4b25f';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(48, 48, CANVAS_WIDTH - 96, CANVAS_HEIGHT - 96);
-
-  // Inner fine gold hairline
-  ctx.strokeStyle = 'rgba(212, 178, 95, 0.42)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(72, 72, CANVAS_WIDTH - 144, CANVAS_HEIGHT - 144);
-
-  // Geometric corner ornaments
-  drawCornerOrnament(ctx, 96, 96, 1, 1);
-  drawCornerOrnament(ctx, CANVAS_WIDTH - 96, 96, -1, 1);
-  drawCornerOrnament(ctx, 96, CANVAS_HEIGHT - 96, 1, -1);
-  drawCornerOrnament(ctx, CANVAS_WIDTH - 96, CANVAS_HEIGHT - 96, -1, -1);
-
-  // Logo & Brand Title
-  drawBrandMark(ctx, cx, 178, 120, logoImage);
+  if (templateImage) {
+    ctx.drawImage(templateImage, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  } else {
+    drawFallbackBackground(ctx);
+  }
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  ctx.fillStyle = '#ecd084';
-  ctx.font = '700 28px "Segoe UI", system-ui, -apple-system, sans-serif';
-  ctx.fillText('M E R I T   M A R K', cx, 268);
-
-  // Ornamental Divider with center diamond
-  const lineGrad = ctx.createLinearGradient(cx - 320, 0, cx - 22, 0);
-  lineGrad.addColorStop(0, 'rgba(212, 178, 95, 0)');
-  lineGrad.addColorStop(1, '#d4b25f');
-  ctx.strokeStyle = lineGrad;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(cx - 320, 314);
-  ctx.lineTo(cx - 22, 314);
-  ctx.stroke();
-
-  const lineGradR = ctx.createLinearGradient(cx + 22, 0, cx + 320, 0);
-  lineGradR.addColorStop(0, '#d4b25f');
-  lineGradR.addColorStop(1, 'rgba(212, 178, 95, 0)');
-  ctx.strokeStyle = lineGradR;
-  ctx.beginPath();
-  ctx.moveTo(cx + 22, 314);
-  ctx.lineTo(cx + 320, 314);
-  ctx.stroke();
-
-  ctx.save();
-  ctx.translate(cx, 314);
-  ctx.rotate(Math.PI / 4);
-  ctx.fillStyle = '#d4b25f';
-  ctx.fillRect(-7, -7, 14, 14);
-  ctx.restore();
-
   // Main Title
-  ctx.fillStyle = '#f2efe6';
-  ctx.font = '700 72px Georgia, "Times New Roman", serif';
-  ctx.fillText('Certificate of Merit', cx, 404);
+  ctx.fillStyle = '#f4f6f3';
+  ctx.font = '700 108px Georgia, "Palatino Linotype", "Times New Roman", serif';
+  ctx.fillText('Certificate of Merit', cx, 492);
 
-  ctx.fillStyle = '#869c97';
-  ctx.font = '600 20px "Segoe UI", system-ui, -apple-system, sans-serif';
-  ctx.fillText('A W A R D E D   T O', cx, 474);
+  // Subtitle
+  ctx.fillStyle = '#c8d6ce';
+  ctx.font = '600 28px "Segoe UI", system-ui, -apple-system, sans-serif';
+  ctx.fillText('A W A R D E D   T O', cx, 594);
 
-  // Student Name in brushed satin gold italic serif
+  // Student Name in rich gold serif
   const studentName = credential.studentName || 'Student';
-  ctx.fillStyle = '#ecd084';
+  ctx.fillStyle = '#edd17c';
   drawFittedCenteredText(
     ctx,
     studentName,
     cx,
-    562,
-    1440,
-    88,
-    38,
-    (size) => `italic 700 ${size}px Georgia, "Times New Roman", serif`
+    700,
+    1260,
+    108,
+    46,
+    (size) => `700 ${size}px Georgia, "Palatino Linotype", "Times New Roman", serif`
   );
 
-  // Teal -> gold underline
-  const underGrad = ctx.createLinearGradient(cx - 440, 0, cx + 440, 0);
-  underGrad.addColorStop(0, 'rgba(69, 179, 164, 0)');
-  underGrad.addColorStop(0.25, '#45b3a4');
-  underGrad.addColorStop(0.5, '#d4b25f');
-  underGrad.addColorStop(0.75, '#45b3a4');
-  underGrad.addColorStop(1, 'rgba(69, 179, 164, 0)');
-  ctx.strokeStyle = underGrad;
-  ctx.lineWidth = 2.5;
+  // Subtle tapering gold underline
+  const nameLineGrad = ctx.createLinearGradient(cx - 460, 0, cx + 460, 0);
+  nameLineGrad.addColorStop(0, 'rgba(212, 178, 95, 0)');
+  nameLineGrad.addColorStop(0.25, '#d4b25f');
+  nameLineGrad.addColorStop(0.5, '#f0d88b');
+  nameLineGrad.addColorStop(0.75, '#d4b25f');
+  nameLineGrad.addColorStop(1, 'rgba(212, 178, 95, 0)');
+  ctx.strokeStyle = nameLineGrad;
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(cx - 440, 622);
-  ctx.lineTo(cx + 440, 622);
+  ctx.moveTo(cx - 460, 774);
+  ctx.lineTo(cx + 460, 774);
   ctx.stroke();
 
-  ctx.fillStyle = '#b6c5c2';
-  ctx.font = '500 24px "Segoe UI", system-ui, -apple-system, sans-serif';
-  ctx.fillText('for passing the online test in', cx, 676);
+  // Subject line
+  const subjectName =
+    typeof credential.subjectName === 'string' && credential.subjectName.trim()
+      ? credential.subjectName.trim()
+      : '';
+  const paperTitle =
+    typeof credential.paperTitle === 'string' && credential.paperTitle.trim()
+      ? credential.paperTitle.trim()
+      : 'Online Assessment';
+  const subjectLabel = subjectName || paperTitle;
+  const lineText = `For Demonstrating Proficiency in "${subjectLabel}"`;
 
-  const subjectName = credential.subjectName || '';
-  const paperTitle = credential.paperTitle || credential.certification || 'Online Assessment';
-  const subjectHeadline =
-    subjectName && !paperTitle.toLowerCase().includes(subjectName.toLowerCase())
-      ? `${subjectName}: ${paperTitle}`
-      : paperTitle;
-
-  ctx.fillStyle = '#6fe0cf';
+  ctx.fillStyle = '#e7efe9';
   drawFittedCenteredText(
     ctx,
-    subjectHeadline,
+    lineText,
     cx,
-    740,
-    1460,
+    858,
+    1320,
     44,
     24,
-    (size) => `700 ${size}px "Segoe UI", system-ui, -apple-system, sans-serif`
+    (size) => `500 ${size}px Georgia, "Palatino Linotype", "Times New Roman", serif`
   );
 
-  // Score & Grade Box
-  const boxWidth = 780;
-  const boxHeight = 136;
-  const boxX = cx - boxWidth / 2;
-  const boxY = 816;
+  // Bottom Gold-Bordered Score / Date & Time Pill
+  const pillW = 1170;
+  const pillH = 196;
+  const pillX = cx - pillW / 2;
+  const pillY = 984;
 
-  drawRoundedRect(ctx, boxX, boxY, boxWidth, boxHeight, 14);
-  ctx.fillStyle = 'rgba(5, 12, 20, 0.72)';
+  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 36);
+  ctx.fillStyle = 'rgba(2, 22, 11, 0.88)';
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(212, 178, 95, 0.38)';
+  ctx.strokeStyle = '#d9b963';
+  ctx.lineWidth = 4;
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(212, 178, 95, 0.28)';
-  ctx.lineWidth = 1.5;
+  // Center vertical divider inside pill
+  ctx.strokeStyle = '#d9b963';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(cx + 80, boxY + 26);
-  ctx.lineTo(cx + 80, boxY + boxHeight - 26);
+  ctx.moveTo(cx, pillY + 34);
+  ctx.lineTo(cx, pillY + pillH - 34);
   ctx.stroke();
 
-  const hasCounts =
-    typeof credential.correctCount === 'number' &&
-    typeof credential.totalQuestions === 'number' &&
-    credential.totalQuestions > 0;
-  const scorePct = hasCounts
-    ? Math.round((credential.correctCount / credential.totalQuestions) * 100)
-    : typeof credential.score === 'number'
-      ? Math.round(credential.score)
-      : credential.score;
-  const scoreDisplay = hasCounts
-    ? `${credential.correctCount} / ${credential.totalQuestions} (${scorePct}%)`
-    : `${scorePct}%`;
+  // Left: Score (XX / 100)
+  const leftCx = pillX + pillW * 0.25;
+  const hasWeighted =
+    typeof credential.marksObtained === 'number' &&
+    typeof credential.totalMarks === 'number' &&
+    credential.totalMarks > 0;
+  const scoreDisplay = hasWeighted
+    ? `${credential.marksObtained} / ${credential.totalMarks}`
+    : `${credential.score ?? 0} / 100`;
 
-  ctx.fillStyle = '#869c97';
-  ctx.font = '600 17px "Segoe UI", system-ui, -apple-system, sans-serif';
-  ctx.fillText('SCORE', boxX + 235, boxY + 42);
+  ctx.fillStyle = '#c8d6ce';
+  ctx.font = '600 26px "Segoe UI", system-ui, -apple-system, sans-serif';
+  ctx.fillText('SCORE', leftCx, pillY + 62);
 
-  ctx.fillStyle = '#f2efe6';
-  ctx.font = '700 38px Consolas, "Courier New", monospace';
-  ctx.fillText(scoreDisplay, boxX + 235, boxY + 88);
+  ctx.fillStyle = '#f4f6f3';
+  ctx.font = '700 46px "Segoe UI", system-ui, -apple-system, sans-serif';
+  ctx.fillText(scoreDisplay, leftCx, pillY + 124);
 
-  ctx.fillStyle = '#869c97';
-  ctx.font = '600 17px "Segoe UI", system-ui, -apple-system, sans-serif';
-  ctx.fillText('GRADE', boxX + 625, boxY + 42);
+  // Right: Date & Time (hh:mm + dd/mm/yyyy)
+  const rightCx = pillX + pillW * 0.75;
+  const completionTime =
+    typeof credential.completionTime === 'string' && credential.completionTime.trim()
+      ? credential.completionTime.trim()
+      : '';
+  const completionDate =
+    typeof credential.completionDate === 'string' && credential.completionDate.trim()
+      ? credential.completionDate.trim()
+      : typeof credential.issueDate === 'string'
+        ? credential.issueDate.trim()
+        : '';
 
-  ctx.fillStyle = '#ecd084';
-  ctx.font = '700 40px "Segoe UI", system-ui, -apple-system, sans-serif';
-  ctx.fillText(`${credential.grade || 'D'}`, boxX + 625, boxY + 88);
+  ctx.fillStyle = '#c8d6ce';
+  ctx.font = '600 26px "Segoe UI", system-ui, -apple-system, sans-serif';
+  ctx.fillText('DATE & TIME', rightCx, pillY + 52);
 
-  // Footer Rule
-  const footerY = 1048;
-  ctx.strokeStyle = 'rgba(212, 178, 95, 0.28)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(150, footerY);
-  ctx.lineTo(CANVAS_WIDTH - 150, footerY);
-  ctx.stroke();
+  if (completionTime) {
+    ctx.fillStyle = '#edd17c';
+    ctx.font = '700 40px "Segoe UI", system-ui, -apple-system, sans-serif';
+    ctx.fillText(completionTime, rightCx, pillY + 106);
 
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#869c97';
-  ctx.font = '600 16px "Segoe UI", system-ui, -apple-system, sans-serif';
-  ctx.fillText('DATE & TIME', 160, footerY + 48);
+    ctx.fillStyle = '#e7efe9';
+    ctx.font = '600 32px "Segoe UI", system-ui, -apple-system, sans-serif';
+    ctx.fillText(completionDate, rightCx, pillY + 154);
+  } else {
+    ctx.fillStyle = '#edd17c';
+    ctx.font = '700 42px "Segoe UI", system-ui, -apple-system, sans-serif';
+    ctx.fillText(completionDate || 'Auto-stamped', rightCx, pillY + 124);
+  }
 
-  ctx.fillStyle = '#f2efe6';
-  ctx.font = '600 24px "Segoe UI", system-ui, -apple-system, sans-serif';
-  ctx.fillText(credential.completionDate || credential.issueDate || '', 160, footerY + 86);
+  // Subtle footer verification link (no QR code, auto-fitted cleanly)
+  const verifyToken =
+    typeof credential.verificationToken === 'string' && credential.verificationToken.trim()
+      ? credential.verificationToken.trim()
+      : encodeCertificateToken(credential);
+  const footerText = verifyToken
+    ? `Verify: ${buildDisplayVerificationUrl(verifyToken)}`
+    : credential.credentialId
+      ? `ID: ${credential.credentialId}`
+      : '';
 
-  ctx.fillStyle = '#b6c5c2';
-  ctx.font = '600 21px Consolas, "Courier New", monospace';
-  ctx.fillText(credential.completionTime || '', 160, footerY + 120);
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#869c97';
-  ctx.font = '600 16px "Segoe UI", system-ui, -apple-system, sans-serif';
-  ctx.fillText('CERTIFICATE ID', cx, footerY + 48);
-
-  ctx.fillStyle = '#6fe0cf';
-  ctx.font = '700 25px Consolas, "Courier New", monospace';
-  ctx.fillText(credential.credentialId || '', cx, footerY + 86);
-
-  ctx.textAlign = 'right';
-  const sigRightX = CANVAS_WIDTH - 160;
-  ctx.strokeStyle = 'rgba(212, 178, 95, 0.55)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(sigRightX - 280, footerY + 74);
-  ctx.lineTo(sigRightX, footerY + 74);
-  ctx.stroke();
-
-  ctx.fillStyle = '#ecd084';
-  ctx.font = '700 25px Georgia, "Times New Roman", serif';
-  ctx.fillText('Merit Mark', sigRightX, footerY + 104);
-
-  ctx.fillStyle = '#869c97';
-  ctx.font = '600 15px "Segoe UI", system-ui, -apple-system, sans-serif';
-  ctx.fillText('INDEPENDENT TESTING', sigRightX, footerY + 134);
+  if (footerText) {
+    ctx.fillStyle = 'rgba(200, 214, 206, 0.72)';
+    drawFittedCenteredText(
+      ctx,
+      footerText,
+      cx,
+      1298,
+      1520,
+      20,
+      12,
+      (size) => `600 ${size}px Consolas, "Courier New", monospace`
+    );
+  }
 
   return canvas;
 };
@@ -388,37 +311,32 @@ export const generateCertificatePngBlob = async (credential) => {
 
   if (document.fonts && document.fonts.ready) {
     await Promise.race([
-      document.fonts.ready.catch(() => undefined),
-      new Promise((resolve) => setTimeout(resolve, 250)),
+      document.fonts.ready,
+      new Promise((resolve) => setTimeout(resolve, 600)),
     ]);
   }
 
-  const logoImage = await loadLogoImage();
+  const templateImage = await loadTemplateImage();
   const canvas = document.createElement('canvas');
-  renderCertificateToCanvas(credential, canvas, logoImage);
+  renderCertificateToCanvas(credential, canvas, templateImage);
 
-  return new Promise((resolve, reject) => {
-    if (typeof canvas.toBlob === 'function') {
+  if (typeof canvas.toBlob === 'function') {
+    return new Promise((resolve, reject) => {
       canvas.toBlob((blob) => {
-        if (blob && blob.size > 0) {
+        if (blob) {
           resolve(blob);
           return;
         }
         try {
-          const fallbackBlob = dataUrlToBlob(canvas.toDataURL('image/png'));
-          resolve(fallbackBlob);
+          resolve(dataUrlToBlob(canvas.toDataURL('image/png')));
         } catch (err) {
           reject(err);
         }
       }, 'image/png');
-    } else {
-      try {
-        resolve(dataUrlToBlob(canvas.toDataURL('image/png')));
-      } catch (err) {
-        reject(err);
-      }
-    }
-  });
+    });
+  }
+
+  return dataUrlToBlob(canvas.toDataURL('image/png'));
 };
 
 /**
@@ -429,22 +347,22 @@ export const generateCertificatePngBlob = async (credential) => {
 export const downloadCertificatePng = async (credential) => {
   const blob = await generateCertificatePngBlob(credential);
   const filename = buildCertificateFilename(
-    credential.studentName,
-    credential.subjectName || credential.paperTitle || credential.certification
+    credential?.studentName,
+    credential?.subjectName || credential?.paperTitle || 'Assessment'
   );
 
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.style.display = 'none';
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = filename;
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 
   setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 1000);
+    URL.revokeObjectURL(objectUrl);
+  }, 5000);
 
   return { filename, size: blob.size };
 };

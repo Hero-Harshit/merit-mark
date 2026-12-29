@@ -1,7 +1,7 @@
 const KEYS = {
-  CREDENTIAL: 'merit_mark_credential',
-  ASSESSMENT_RESULT: 'merit_mark_assessment_result',
-  ASSESSMENT_STATE: 'merit_mark_assessment_state',
+  CREDENTIAL: 'pages4dev_credential',
+  ASSESSMENT_RESULT: 'pages4dev_assessment_result',
+  ASSESSMENT_STATE: 'pages4dev_assessment_state',
 };
 
 const getStorage = () => {
