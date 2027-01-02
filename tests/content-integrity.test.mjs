@@ -20,7 +20,10 @@ import {
   extractTokenFromInput,
   buildVerificationUrl,
 } from '../src/utils/verification.js';
-import { buildCertificateFilename } from '../src/utils/certificateGenerator.js';
+import {
+  buildCertificateFilename,
+  buildPdfFromJpegBytes,
+} from '../src/utils/certificateGenerator.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -370,12 +373,28 @@ test('Credential & Certificate Filename Helpers', () => {
 
   assert.equal(
     buildCertificateFilename('Aarav Sharma', 'Python'),
-    'Pages4Dev-Certificate-Python-Aarav-Sharma.png'
+    'Pages4Dev-Certificate-Python-Aarav-Sharma.pdf'
   );
   assert.equal(
     buildCertificateFilename('  Jane O\'Connor  ', 'Node.js'),
-    'Pages4Dev-Certificate-Node-js-Jane-O-Connor.png'
+    'Pages4Dev-Certificate-Node-js-Jane-O-Connor.pdf'
   );
+
+  // Validate pure-JS PDF 1.4 writer output structure and clickable URI annotation
+  const fakeJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
+  const sampleUrl = 'https://pages4dev.pages.dev/verify/P4D1-TEST-123456';
+  const pdfBytes = buildPdfFromJpegBytes(fakeJpeg, {
+    imageWidth: 1920,
+    imageHeight: 1358,
+    verifyUrl: sampleUrl,
+    linkRect: { left: 400, right: 1520, top: 1278, bottom: 1318 },
+  });
+  const pdfText = new TextDecoder('latin1').decode(pdfBytes);
+  assert.ok(pdfText.startsWith('%PDF-1.4\n'), 'PDF must start with %PDF-1.4 header');
+  assert.ok(pdfText.includes('/MediaBox [0 0 841.89 595.28]'), 'PDF must be A4 landscape');
+  assert.ok(pdfText.includes('/Filter /DCTDecode'), 'PDF must embed JPEG image stream');
+  assert.ok(pdfText.includes(`/URI (${sampleUrl})`), 'PDF must include clickable verification URI');
+  assert.ok(pdfText.includes('%%EOF'), 'PDF must end with %%EOF');
 });
 
 test('Repository Readiness: .node-version is 22 and README.md exists', () => {
@@ -566,10 +585,83 @@ test('Stateless Verification Tokens: round-trip all 12 subjects, Unicode names, 
   assert.ok(url.startsWith('https://pages4dev.pages.dev/verify/P4D1-'));
   assert.equal(extractTokenFromInput(url), unicodeToken);
 
-  // Tamper rejection (flip last char)
+  // Tamper rejection (flip last char) & failing-score rejection (< 50%)
   const lastChar = unicodeToken.slice(-1);
   const tampered = unicodeToken.slice(0, -1) + (lastChar === 'A' ? 'B' : 'A');
   assert.equal(decodeCertificateToken(tampered).valid, false);
   assert.equal(decodeCertificateToken('P4D1-not-valid').valid, false);
   assert.equal(decodeCertificateToken('').valid, false);
+
+  const failing10 = encodeCertificateToken({
+    studentName: 'Aarav Sharma',
+    subjectId: 'python',
+    marksObtained: 10,
+    totalMarks: 100,
+    submittedAtIso: '2027-03-14T09:30:00.000Z',
+  });
+  const failing49 = encodeCertificateToken({
+    studentName: 'Aarav Sharma',
+    subjectId: 'python',
+    marksObtained: 49,
+    totalMarks: 100,
+    submittedAtIso: '2027-03-14T09:30:00.000Z',
+  });
+  const passing50 = encodeCertificateToken({
+    studentName: 'Aarav Sharma',
+    subjectId: 'python',
+    marksObtained: 50,
+    totalMarks: 100,
+    submittedAtIso: '2027-03-14T09:30:00.000Z',
+  });
+  assert.equal(decodeCertificateToken(failing10).valid, false);
+  assert.match(decodeCertificateToken(failing10).reason, /50%/);
+  assert.equal(decodeCertificateToken(failing49).valid, false);
+  assert.equal(decodeCertificateToken(passing50).valid, true);
+});
+
+test('SEO, Open Graph, robots.txt, sitemap.xml, and Footer Verify link', () => {
+  const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+  for (const tag of [
+    'rel="canonical" href="https://pages4dev.pages.dev/"',
+    'property="og:title"',
+    'property="og:description"',
+    'property="og:image" content="https://pages4dev.pages.dev/og-image.png"',
+    'property="og:image:width" content="1200"',
+    'property="og:image:height" content="630"',
+    'name="twitter:card" content="summary_large_image"',
+    'name="twitter:image" content="https://pages4dev.pages.dev/og-image.png"',
+  ]) {
+    assert.ok(indexHtml.includes(tag), `index.html missing meta tag: ${tag}`);
+  }
+
+  const ogPath = path.join(ROOT_DIR, 'public/og-image.png');
+  assert.ok(fs.existsSync(ogPath), 'Missing public/og-image.png');
+  const ogBytes = fs.readFileSync(ogPath);
+  assert.equal(ogBytes.subarray(12, 16).toString('ascii'), 'IHDR');
+  assert.equal(ogBytes.readUInt32BE(16), 1200, 'og-image.png width must be 1200');
+  assert.equal(ogBytes.readUInt32BE(20), 630, 'og-image.png height must be 630');
+
+  const robots = fs.readFileSync(path.join(ROOT_DIR, 'public/robots.txt'), 'utf8');
+  assert.ok(robots.includes('Sitemap: https://pages4dev.pages.dev/sitemap.xml'));
+  assert.ok(robots.includes('Disallow: /result'));
+  assert.ok(robots.includes('Disallow: /certificate'));
+
+  const sitemap = fs.readFileSync(path.join(ROOT_DIR, 'public/sitemap.xml'), 'utf8');
+  assert.ok(sitemap.includes('<loc>https://pages4dev.pages.dev/</loc>'));
+  assert.ok(sitemap.includes('<loc>https://pages4dev.pages.dev/assessments</loc>'));
+  assert.ok(sitemap.includes('<loc>https://pages4dev.pages.dev/resources</loc>'));
+  assert.ok(sitemap.includes('<loc>https://pages4dev.pages.dev/verify</loc>'));
+  for (const id of SUBJECT_IDS) {
+    assert.ok(
+      sitemap.includes(`<loc>https://pages4dev.pages.dev/resources/${id}</loc>`),
+      `sitemap.xml missing /resources/${id}`
+    );
+    assert.ok(
+      sitemap.includes(`<loc>https://pages4dev.pages.dev/assessment/${id}</loc>`),
+      `sitemap.xml missing /assessment/${id}`
+    );
+  }
+
+  const footerSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/Footer.jsx'), 'utf8');
+  assert.ok(footerSrc.includes('to="/verify"'), 'Footer.jsx must include subtle Verify link');
 });

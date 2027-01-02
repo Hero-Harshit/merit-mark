@@ -4,7 +4,7 @@ import { ChevronLeft, Download, CheckCircle2, Link2, Check } from 'lucide-react'
 import { getCredential, getAssessmentResult } from '../utils/storage';
 import { isPassing } from '../utils/grading';
 import { getSubjectById } from '../data/subjects';
-import { downloadCertificatePng } from '../utils/certificateGenerator';
+import { downloadCertificatePdf } from '../utils/certificateGenerator';
 import {
   buildVerificationUrl,
   encodeCertificateToken,
@@ -101,30 +101,34 @@ const Certificate = () => {
     try {
       await navigator.clipboard.writeText(url);
     } catch {
-      const temp = document.createElement('textarea');
-      temp.value = url;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
+      try {
+        const temp = document.createElement('textarea');
+        temp.value = url;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      } catch {
+        // Ignore clipboard errors in restricted contexts
+      }
     }
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2200);
   };
 
-  const handleDownloadPng = async () => {
+  const handleDownloadPdf = async () => {
     if (isDownloading) return;
     setIsDownloading(true);
     setDownloadError('');
     try {
-      const result = await downloadCertificatePng({
+      const result = await downloadCertificatePdf({
         ...credential,
         verificationToken,
       });
       setDownloadInfo(result);
     } catch (err) {
       setDownloadError(
-        err?.message || 'Could not create the PNG. Try again.'
+        err?.message || 'Could not create the PDF. Try again.'
       );
     } finally {
       setIsDownloading(false);
@@ -151,7 +155,7 @@ const Certificate = () => {
           <Button
             variant="primary"
             type="button"
-            onClick={handleDownloadPng}
+            onClick={handleDownloadPdf}
             disabled={isDownloading}
             data-testid="btn-download-certificate"
           >

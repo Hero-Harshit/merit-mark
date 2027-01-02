@@ -21,7 +21,7 @@ const Button = ({
   const variantStyles = {
     primary: {
       background: 'var(--mm-gold)',
-      color: '#071220',
+      color: '#040d09',
       border: '1px solid var(--mm-gold-deep)',
     },
     success: {

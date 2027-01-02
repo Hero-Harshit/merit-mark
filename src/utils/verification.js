@@ -1,5 +1,6 @@
 import { getSubjectById } from '../data/subjects.js';
 import { formatCompletionDate, formatCompletionTime } from './credential.js';
+import { PASS_RATIO } from './grading.js';
 
 export const CURRENT_CERT_VERSION = 1;
 export const PUBLIC_SITE_URL = 'https://pages4dev.pages.dev';
@@ -203,6 +204,9 @@ export const decodeCertificateToken = (rawToken) => {
     marksObtained > totalMarks
   ) {
     return { valid: false, reason: 'Invalid certificate score.' };
+  }
+  if (marksObtained / totalMarks < PASS_RATIO) {
+    return { valid: false, reason: 'Score does not meet the 50% passing requirement.' };
   }
   if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes < 0) {
     return { valid: false, reason: 'Invalid certificate timestamp.' };

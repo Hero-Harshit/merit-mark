@@ -250,29 +250,30 @@ const assertAspectRatio1920x1358 = async (page, selector, label, tolerance = 0.0
   );
 };
 
-const verifyPngDownload = async (download, expectedFilenameRegex) => {
+const verifyPdfDownload = async (download, expectedFilenameRegex, expectedVerifyToken) => {
   const suggestedName = download.suggestedFilename();
   assert.match(suggestedName, expectedFilenameRegex);
 
   const tempFile = path.join(
     os.tmpdir(),
-    `pages4dev-e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`
+    `pages4dev-e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`
   );
   await download.saveAs(tempFile);
   try {
     const bytes = fs.readFileSync(tempFile);
-    assert.ok(bytes.length > 1024, `Downloaded PNG too small: ${bytes.length} bytes`);
-    assert.equal(bytes[0], 0x89, 'Invalid PNG header byte 0');
-    assert.equal(bytes[1], 0x50, 'Invalid PNG header byte 1');
-    assert.equal(bytes[2], 0x4e, 'Invalid PNG header byte 2');
-    assert.equal(bytes[3], 0x47, 'Invalid PNG header byte 3');
-    // Verify PNG IHDR chunk dimensions: 1920 x 1358
-    const ihdrType = bytes.subarray(12, 16).toString('ascii');
-    assert.equal(ihdrType, 'IHDR', `Expected IHDR chunk, got ${ihdrType}`);
-    const pngWidth = bytes.readUInt32BE(16);
-    const pngHeight = bytes.readUInt32BE(20);
-    assert.equal(pngWidth, 1920, `Expected PNG width 1920, got ${pngWidth}`);
-    assert.equal(pngHeight, 1358, `Expected PNG height 1358, got ${pngHeight}`);
+    assert.ok(bytes.length > 10240, `Downloaded PDF too small: ${bytes.length} bytes`);
+    const pdfText = bytes.toString('latin1');
+    assert.ok(pdfText.startsWith('%PDF-1.4\n'), 'Invalid PDF header');
+    assert.ok(pdfText.includes('/MediaBox [0 0 841.89 595.28]'), 'PDF must be A4 landscape');
+    assert.ok(pdfText.includes('/Filter /DCTDecode'), 'PDF missing embedded JPEG image stream');
+    assert.ok(pdfText.includes('/Subtype /Link'), 'PDF missing clickable link annotation');
+    if (expectedVerifyToken) {
+      assert.ok(
+        pdfText.includes(`/URI (https://pages4dev.pages.dev/verify/${expectedVerifyToken})`),
+        `PDF missing clickable verification URI for ${expectedVerifyToken}`
+      );
+    }
+    assert.ok(pdfText.trimEnd().endsWith('%%EOF'), 'PDF missing %%EOF trailer');
   } finally {
     if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
   }
@@ -450,6 +451,15 @@ const runTests = async () => {
       const homeFooterText = await page.locator('footer').innerText();
       assert.ok(homeFooterText.includes('© 2027 Pages4Dev'), 'Footer missing "© 2027 Pages4Dev"');
       assert.ok(homeFooterText.includes('50%'), 'Footer missing "50%" pass mark copy');
+      assert.ok(homeFooterText.includes('Verify'), 'Footer missing "Verify" link');
+      assert.equal(await page.title(), 'Pages4Dev | Free Tech Tests & Certificates');
+
+      // Click subtle Footer Verify link
+      await page.getByTestId('footer-verify-link').click();
+      await page.waitForURL((url) => url.pathname === '/verify');
+      await page.getByTestId('verify-input').waitFor({ state: 'visible' });
+      assert.equal(await page.title(), 'Verify Certificate | Pages4Dev');
+      await assertPageClean(page, 'Verify (empty, 1440x900)');
 
       // Empty storage guards for /result and /certificate
       await page.evaluate(() => localStorage.clear());
@@ -464,7 +474,9 @@ const runTests = async () => {
       await page.waitForURL((url) => url.pathname === '/assessments');
 
       await page.goto(`${baseUrl}/this-route-does-not-exist`, { waitUntil: 'load' });
-      await page.waitForURL((url) => url.pathname === '/');
+      await page.getByTestId('not-found-page').waitFor({ state: 'visible' });
+      assert.equal(await page.title(), 'Page Not Found | Pages4Dev');
+      await assertPageClean(page, '404 Not Found (1440x900)');
 
       await page.goto(`${baseUrl}/course/html`, { waitUntil: 'load' });
       await page.waitForURL((url) => url.pathname === '/resources/html');
@@ -479,17 +491,42 @@ const runTests = async () => {
       // All 12 free study guides + Collapse/Expand + Quick Reference
       for (const id of SUBJECT_IDS) {
         await page.getByTestId(`resource-tab-${id}`).click();
+        await page.waitForURL((url) => url.pathname === `/resources/${id}`);
         const content = page.getByTestId(`resource-content-${id}`);
         await content.waitFor({ state: 'visible' });
         const guideText = await content.innerText();
         assert.ok(guideText.includes('Free Resources'), `${id} guide missing Free Resources label`);
         assert.ok(guideText.includes('50%'), `${id} guide missing 50% pass mark`);
+        const subjMeta = subjects.find((s) => s.id === id);
+        assert.equal(await page.title(), `${subjMeta.name} Study Guide | Pages4Dev`);
         await assertPageClean(page, `Resources ${id} (1440x900)`);
       }
 
       await page.locator('button', { hasText: 'Collapse all' }).click();
       await page.locator('button', { hasText: 'Expand all' }).click();
       await page.locator('#section-quick-ref').waitFor({ state: 'visible' });
+
+      // Sticky navbar and flush resources subnav on desktop scroll
+      await page.evaluate(() => window.scrollTo(0, 420));
+      await page.waitForTimeout(150);
+      const desktopSticky = await page.evaluate(() => {
+        const nav = document.querySelector('header.floating-nav-wrap');
+        const subnav = document.querySelector('.resources-subnav');
+        const navRect = nav ? nav.getBoundingClientRect() : null;
+        const subRect = subnav ? subnav.getBoundingClientRect() : null;
+        return {
+          navBottom: navRect ? navRect.bottom : -1,
+          subnavTop: subRect ? subRect.top : -1,
+        };
+      });
+      assert.ok(
+        Math.abs(desktopSticky.navBottom - 76) <= 1,
+        `Desktop sticky navbar bottom drifted: ${desktopSticky.navBottom}`
+      );
+      assert.ok(
+        Math.abs(desktopSticky.subnavTop - desktopSticky.navBottom) <= 1,
+        `Desktop resources subnav gap: navBottom=${desktopSticky.navBottom}, subnavTop=${desktopSticky.subnavTop}`
+      );
 
       // /certifications & /assessments search and category filters
       for (const route of ['/certifications', '/assessments']) {
@@ -538,6 +575,25 @@ const runTests = async () => {
 
       await mobilePage.getByTestId('mobile-menu-toggle').click();
       await mobilePage.getByTestId('nav-assessments').waitFor({ state: 'visible' });
+      const mobileMenuPos = await mobilePage.evaluate(() => {
+        const nav = document.querySelector('header.floating-nav-wrap');
+        const menu = document.querySelector('.portal-nav-links.open');
+        return {
+          navBottom: nav ? nav.getBoundingClientRect().bottom : -1,
+          menuTop: menu ? menu.getBoundingClientRect().top : -1,
+          menuLeft: menu ? menu.getBoundingClientRect().left : -1,
+          menuRight: menu ? menu.getBoundingClientRect().right : -1,
+          innerWidth: window.innerWidth,
+        };
+      });
+      assert.ok(
+        Math.abs(mobileMenuPos.menuTop - mobileMenuPos.navBottom) <= 1,
+        `Mobile menu gap: navBottom=${mobileMenuPos.navBottom}, menuTop=${mobileMenuPos.menuTop}`
+      );
+      assert.ok(
+        mobileMenuPos.menuLeft <= 1 && Math.abs(mobileMenuPos.menuRight - mobileMenuPos.innerWidth) <= 1,
+        `Mobile menu should be edge-to-edge: ${JSON.stringify(mobileMenuPos)}`
+      );
       await mobilePage.getByTestId('nav-assessments').click();
       await mobilePage.waitForURL((url) => url.pathname === '/assessments');
       await assertPageClean(mobilePage, 'Assessments (mobile 375x812)');
@@ -545,9 +601,41 @@ const runTests = async () => {
       await mobilePage.goto(`${baseUrl}/resources/python`, { waitUntil: 'load' });
       await mobilePage.getByTestId('resource-content-python').waitFor({ state: 'visible' });
       await assertPageClean(mobilePage, 'Resources python (mobile 375x812)');
+      await mobilePage.evaluate(() => window.scrollTo(0, 420));
+      await mobilePage.waitForTimeout(150);
+      const mobileSticky = await mobilePage.evaluate(() => {
+        const nav = document.querySelector('header.floating-nav-wrap');
+        const subnav = document.querySelector('.resources-subnav');
+        return {
+          navBottom: nav ? nav.getBoundingClientRect().bottom : -1,
+          subnavTop: subnav ? subnav.getBoundingClientRect().top : -1,
+        };
+      });
+      assert.ok(
+        Math.abs(mobileSticky.navBottom - 76) <= 1 &&
+          Math.abs(mobileSticky.subnavTop - mobileSticky.navBottom) <= 1,
+        `Mobile sticky nav/subnav failed: ${JSON.stringify(mobileSticky)}`
+      );
+      await mobilePage.evaluate(() => window.scrollTo(0, 0));
       await mobilePage.getByTestId('resource-tab-react').click();
       await mobilePage.getByTestId('resource-content-react').waitFor({ state: 'visible' });
       await assertPageClean(mobilePage, 'Resources react (mobile 375x812)');
+
+      // Mobile briefing: required Full name input must appear above Start test button
+      await mobilePage.goto(`${baseUrl}/assessment/python`, { waitUntil: 'load' });
+      await mobilePage.getByTestId('assessment-declaration').waitFor({ state: 'visible' });
+      const briefingOrder = await mobilePage.evaluate(() => {
+        const nameInput = document.querySelector('#cand-name-prefill');
+        const startBtn = document.querySelector('[data-testid="btn-begin-assessment"]');
+        return {
+          nameTop: nameInput ? nameInput.getBoundingClientRect().top : -1,
+          btnTop: startBtn ? startBtn.getBoundingClientRect().top : -1,
+        };
+      });
+      assert.ok(
+        briefingOrder.nameTop >= 0 && briefingOrder.nameTop < briefingOrder.btnTop,
+        `Mobile briefing should show Full name above Start test: ${JSON.stringify(briefingOrder)}`
+      );
 
       await mobileCtx.close();
     }
@@ -596,7 +684,7 @@ const runTests = async () => {
     }
 
     // ------------------------------------------------------------------
-    // TEST 3: All 12 Subjects End-to-End Pass Flow (15/30 = 50% boundary + Certificate + PNG 1920x1358)
+    // TEST 3: All 12 Subjects End-to-End Pass Flow (50/100 = 50% boundary + Certificate + PDF A4 Landscape)
     // Parallelized across bounded concurrent contexts (4 at a time)
     // ------------------------------------------------------------------
     console.log('Running Test 3: All 12 Subjects End-to-End Flows (Parallel x4)...');
@@ -708,14 +796,19 @@ const runTests = async () => {
             }
           }
 
+          const verifyToken = certId.split('/verify/')[1].trim();
+          const downloadBtnText = (await page.getByTestId('btn-download-certificate').innerText()).trim();
+          assert.equal(downloadBtnText, 'Download', `Expected button label "Download", got "${downloadBtnText}"`);
+
           const [download] = await Promise.all([
             page.waitForEvent('download'),
             page.getByTestId('btn-download-certificate').click(),
           ]);
 
-          await verifyPngDownload(
+          await verifyPdfDownload(
             download,
-            /^Pages4Dev-Certificate-.*-Aarav-Sharma\.png$/
+            /^Pages4Dev-Certificate-.*-Aarav-Sharma\.pdf$/,
+            verifyToken
           );
           await page.getByTestId('download-confirmation').waitFor({ state: 'visible' });
 

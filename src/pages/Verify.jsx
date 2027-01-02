@@ -1,27 +1,33 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, XCircle, Search, Download } from 'lucide-react';
 import {
   decodeCertificateToken,
   extractTokenFromInput,
 } from '../utils/verification';
-import { downloadCertificatePng } from '../utils/certificateGenerator';
+import { downloadCertificatePdf } from '../utils/certificateGenerator';
 import CertificateSheet from '../components/CertificateSheet';
 import Button from '../components/Button';
 
-const Verify = () => {
-  const { token: paramToken } = useParams();
-  const [searchParams] = useSearchParams();
+const VerifyContent = ({ rawToken }) => {
   const navigate = useNavigate();
 
-  const rawToken = paramToken || searchParams.get('id') || '';
   const [inputValue, setInputValue] = useState(rawToken);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
 
   const decoded = useMemo(() => {
     if (!rawToken.trim()) return null;
     return decodeCertificateToken(rawToken);
   }, [rawToken]);
+
+  useEffect(() => {
+    if (decoded && decoded.valid) {
+      document.title = `Verified ${decoded.subjectName} Certificate | Pages4Dev`;
+    } else {
+      document.title = 'Verify Certificate | Pages4Dev';
+    }
+  }, [decoded]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -33,8 +39,9 @@ const Verify = () => {
   const handleDownload = async () => {
     if (!decoded || !decoded.valid || isDownloading) return;
     setIsDownloading(true);
+    setDownloadError('');
     try {
-      await downloadCertificatePng({
+      await downloadCertificatePdf({
         studentName: decoded.studentName,
         subjectId: decoded.subjectId,
         subjectName: decoded.subjectName,
@@ -46,6 +53,8 @@ const Verify = () => {
         completionTime: decoded.completionTime,
         verificationToken: decoded.token,
       });
+    } catch (err) {
+      setDownloadError(err?.message || 'Could not create the PDF. Try again.');
     } finally {
       setIsDownloading(false);
     }
@@ -154,6 +163,12 @@ const Verify = () => {
         </Button>
       </div>
 
+      {downloadError && (
+        <div style={styles.errorBanner} role="alert" data-testid="verify-download-error">
+          {downloadError}
+        </div>
+      )}
+
       <div className="certificate-stage" data-testid="certificate-preview">
         <CertificateSheet
           version={decoded.version}
@@ -167,6 +182,13 @@ const Verify = () => {
       </div>
     </div>
   );
+};
+
+const Verify = () => {
+  const { token: paramToken } = useParams();
+  const [searchParams] = useSearchParams();
+  const rawToken = paramToken || searchParams.get('id') || '';
+  return <VerifyContent key={rawToken} rawToken={rawToken} />;
 };
 
 const styles = {
@@ -273,6 +295,16 @@ const styles = {
     justifyContent: 'space-between',
     flexWrap: 'wrap',
     gap: '0.75rem',
+  },
+  errorBanner: {
+    width: '100%',
+    maxWidth: '1080px',
+    margin: '0 auto',
+    padding: '0.7rem 1rem',
+    background: 'var(--status-not-answered-bg)',
+    border: '1px solid var(--status-not-answered-border)',
+    color: 'var(--status-not-answered-text)',
+    fontSize: '0.88rem',
   },
 };
 

@@ -11,11 +11,58 @@ const Assessment = lazy(() => import('./pages/Assessment'));
 const Result = lazy(() => import('./pages/Result'));
 const Certificate = lazy(() => import('./pages/Certificate'));
 const Verify = lazy(() => import('./pages/Verify'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
-const ScrollToTop = () => {
+const getPageTitle = (pathname) => {
+  const clean = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/';
+
+  if (clean === '/') {
+    return 'Pages4Dev | Free Tech Tests & Certificates';
+  }
+  if (clean === '/assessments' || clean === '/certifications') {
+    return 'Tests | Pages4Dev';
+  }
+  if (clean === '/resources') {
+    return 'Free Resources | Pages4Dev';
+  }
+  if (clean.startsWith('/resources/')) {
+    const subjectId = clean.slice('/resources/'.length).split('/')[0];
+    const subject = getSubjectById(subjectId);
+    return subject
+      ? `${subject.name} Study Guide | Pages4Dev`
+      : 'Free Resources | Pages4Dev';
+  }
+  if (clean.startsWith('/assessment/')) {
+    const subjectId = clean.slice('/assessment/'.length).split('/')[0];
+    const subject = getSubjectById(subjectId);
+    return subject
+      ? `${subject.name} Test | Pages4Dev`
+      : 'Tests | Pages4Dev';
+  }
+  if (clean.startsWith('/course/')) {
+    const subjectId = clean.slice('/course/'.length).split('/')[0];
+    const subject = getSubjectById(subjectId);
+    return subject
+      ? `${subject.name} Study Guide | Pages4Dev`
+      : 'Free Resources | Pages4Dev';
+  }
+  if (clean === '/result') {
+    return 'Test Result | Pages4Dev';
+  }
+  if (clean === '/certificate') {
+    return 'Certificate of Merit | Pages4Dev';
+  }
+  if (clean === '/verify' || clean.startsWith('/verify/')) {
+    return 'Verify Certificate | Pages4Dev';
+  }
+  return 'Page Not Found | Pages4Dev';
+};
+
+const RouteMeta = () => {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+    document.title = getPageTitle(pathname);
   }, [pathname]);
   return null;
 };
@@ -42,7 +89,7 @@ const PageLoader = () => (
 const App = () => {
   return (
     <Router>
-      <ScrollToTop />
+      <RouteMeta />
       <Navbar />
       <main className="main-content">
         <Suspense fallback={<PageLoader />}>
@@ -58,7 +105,7 @@ const App = () => {
             <Route path="/certificate" element={<Certificate />} />
             <Route path="/verify" element={<Verify />} />
             <Route path="/verify/:token" element={<Verify />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </main>

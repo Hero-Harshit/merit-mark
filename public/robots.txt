@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /result
+Disallow: /certificate
+
+Sitemap: https://pages4dev.pages.dev/sitemap.xml

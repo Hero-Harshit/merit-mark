@@ -893,7 +893,7 @@ const styles = {
   },
   specStrip: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
     gap: '0.75rem',
     padding: '0.95rem 1rem',
     background: 'var(--bg-code)',
@@ -938,7 +938,7 @@ const styles = {
   legendDot: {
     width: '12px',
     height: '12px',
-    borderRadius: '3px',
+    borderRadius: '0',
     display: 'inline-block',
   },
   declarationLabel: {
@@ -1094,7 +1094,7 @@ const styles = {
   },
   secTabActive: {
     background: 'var(--mm-gold)',
-    color: '#071220',
+    color: '#040d09',
     borderColor: 'var(--mm-gold-deep)',
     fontWeight: '700',
   },
@@ -1141,7 +1141,7 @@ const styles = {
     fontSize: '0.74rem',
     fontWeight: '600',
     padding: '0.18rem 0.52rem',
-    borderRadius: '4px',
+    borderRadius: '0',
   },
   topicBadge: {
     fontSize: '0.74rem',
@@ -1149,7 +1149,7 @@ const styles = {
     background: 'var(--bg-subtle)',
     color: 'var(--ink-secondary)',
     padding: '0.18rem 0.52rem',
-    borderRadius: '4px',
+    borderRadius: '0',
   },
   qBody: {
     padding: '1.4rem 1.25rem',
@@ -1207,7 +1207,7 @@ const styles = {
   },
   radioCircleSelected: {
     background: 'var(--mm-gold)',
-    color: '#071220',
+    color: '#040d09',
   },
   optionText: {
     flex: 1,
@@ -1250,7 +1250,7 @@ const styles = {
   mobileCloseBtn: {
     width: '32px',
     height: '32px',
-    borderRadius: '6px',
+    borderRadius: '0',
     border: '1px solid var(--border-strong)',
     background: 'var(--bg-surface)',
     display: 'inline-flex',
@@ -1298,7 +1298,7 @@ const styles = {
   },
   paletteBtn: {
     height: '34px',
-    borderRadius: '6px',
+    borderRadius: '0',
     fontSize: '0.82rem',
     fontWeight: '600',
     display: 'flex',

@@ -119,7 +119,7 @@ const Result = () => {
       grade,
       completionDate: finalCompletionDate,
       completionTime: finalCompletionTime,
-      submittedAtIso: result.submittedAtIso || new Date().toISOString(),
+      ...(result.submittedAtIso ? { submittedAtIso: result.submittedAtIso } : {}),
       issueDate: finalCompletionDate,
     };
     credential.verificationToken = encodeCertificateToken(credential);
@@ -244,22 +244,34 @@ const Result = () => {
                   <tr>
                     <th style={styles.th}>Level</th>
                     <th style={styles.thCenter}>Correct</th>
+                    <th style={styles.thCenter}>Marks</th>
                     <th style={styles.thCenter}>Accuracy</th>
                   </tr>
                 </thead>
                 <tbody>
                   {resolvedBreakdown.map((tier) => {
+                    const tierMarksTotal =
+                      typeof tier.totalMarks === 'number' && tier.totalMarks > 0
+                        ? tier.totalMarks
+                        : tier.total * (tier.id === 'TIER-3' ? 5 : tier.id === 'TIER-2' ? 3 : 2);
+                    const tierMarksGot =
+                      typeof tier.marksObtained === 'number'
+                        ? tier.marksObtained
+                        : tier.correct * (tier.id === 'TIER-3' ? 5 : tier.id === 'TIER-2' ? 3 : 2);
                     const pct =
                       typeof tier.accuracy === 'number'
                         ? tier.accuracy
-                        : tier.total > 0
-                          ? Math.round((tier.correct / tier.total) * 100)
+                        : tierMarksTotal > 0
+                          ? Math.round((tierMarksGot / tierMarksTotal) * 100)
                           : 0;
                     return (
                       <tr key={tier.id}>
                         <td style={styles.td}>{tier.label}</td>
                         <td style={styles.tdCenter}>
                           {tier.correct} / {tier.total}
+                        </td>
+                        <td style={styles.tdCenter}>
+                          {tierMarksGot} / {tierMarksTotal}
                         </td>
                         <td style={styles.tdCenter}>{pct}%</td>
                       </tr>
@@ -612,7 +624,7 @@ const styles = {
     color: 'var(--ink-secondary)',
     background: 'var(--bg-code)',
     border: '1px solid var(--border-light)',
-    borderRadius: '6px',
+    borderRadius: '0',
     padding: '0.6rem 0.8rem',
     lineHeight: 1.5,
   },

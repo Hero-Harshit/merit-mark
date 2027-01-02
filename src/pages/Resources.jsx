@@ -720,7 +720,7 @@ const styles = {
     alignItems: 'center',
     gap: '0.3rem',
     padding: '0.2rem 0.56rem',
-    borderRadius: '4px',
+    borderRadius: '0',
     fontSize: '0.72rem',
     fontWeight: '600',
     color: 'var(--mm-gold-bright)',

@@ -15,12 +15,12 @@ const Home = () => {
     {
       num: '02',
       title: 'Take the test',
-      text: '30 questions in 30 minutes: 10 easy, 10 medium, 10 hard.',
+      text: '30 questions in 30 minutes (10 easy, 10 medium, 10 hard = 100 marks).',
     },
     {
       num: '03',
       title: 'Get your certificate',
-      text: 'Score 50% or higher. Type your name and download the PNG.',
+      text: 'Score 50% or higher. Download your certificate as PDF.',
     },
   ];
 

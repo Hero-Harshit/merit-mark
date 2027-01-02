@@ -160,7 +160,7 @@ const styles = {
   },
   tabBtnActive: {
     background: 'var(--mm-gold)',
-    color: '#071220',
+    color: '#040d09',
     borderColor: 'var(--mm-gold-deep)',
     fontWeight: '700',
   },

@@ -38,6 +38,7 @@ const Footer = () => {
               <Link to="/" style={styles.link} className="text-link-hover">Home</Link>
               <Link to="/assessments" style={styles.link} className="text-link-hover">Tests</Link>
               <Link to="/resources" style={styles.link} className="text-link-hover">Free Resources</Link>
+              <Link to="/verify" style={styles.link} className="text-link-hover" data-testid="footer-verify-link">Verify</Link>
             </div>
             <div style={styles.subjectRow}>
               {subjects.map((subject) => (
