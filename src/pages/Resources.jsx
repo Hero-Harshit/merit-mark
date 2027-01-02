@@ -737,7 +737,7 @@ const VideosSection = ({ subject, videos, onSwitchTab, subjectBar }) => {
         </div>
         <div style={styles.nextCardText}>
           <strong style={styles.nextCardTitle}>Quickies</strong>
-          <span style={styles.nextCardSub}>Review short theory summaries before your test.</span>
+          <span style={styles.nextCardSub}>Review short theory summaries before your exam.</span>
         </div>
         <ArrowRight size={16} color="var(--mm-gold-bright)" style={{ flexShrink: 0 }} />
       </button>
@@ -807,17 +807,17 @@ const Resources = () => {
 
   const sectionHeaderMap = {
     quickies: {
-      meta: `Free Resources · Quickies · ${guide.estimatedReadMinutes} min read`,
+      meta: `Resources · Quickies · ${guide.estimatedReadMinutes} min read`,
       title: guide.title,
       subtitle: 'Short theory summaries and revision notes for developers.',
     },
     books: {
-      meta: 'Free Resources · Book Library',
+      meta: 'Resources · Book Library',
       title: 'Pages4Dev Book Library',
       subtitle: 'Original, self-hosted PDF guides built for developers. Read online or download anytime.',
     },
     videos: {
-      meta: `Free Resources · Videos & Tutorials · ${subject.name}`,
+      meta: `Resources · Videos & Tutorials · ${subject.name}`,
       title: `${subject.name} Videos & Tutorials`,
       subtitle: 'Selected full courses, crash courses, and explainers from different creators.',
     },
@@ -864,7 +864,7 @@ const Resources = () => {
           </Link>
           <span>/</span>
           <Link to="/resources" style={styles.breadLink} className="text-link-hover">
-            Free Resources
+            Resources
           </Link>
           <span>/</span>
           <span>{activeSectionMeta.label}</span>
@@ -891,7 +891,7 @@ const Resources = () => {
             >
               <Button variant="primary" size="md">
                 <span>
-                  {activeTab === 'books' ? 'Browse all tests' : `Take ${subject.name} test`}
+                  {activeTab === 'books' ? 'Browse certifications' : `Take ${subject.name} Exam`}
                 </span>
                 <ArrowRight size={16} />
               </Button>
@@ -927,11 +927,11 @@ const Resources = () => {
             />
           )}
 
-          {/* Bottom Test CTA */}
+          {/* Bottom Exam CTA */}
           <section style={styles.bottomCta}>
             <div>
               <h3 style={styles.bottomTitle}>
-                {activeTab === 'books' ? 'Explore all assessments' : `Test your ${subject.name} skills`}
+                {activeTab === 'books' ? 'Explore all certifications' : `Take the ${subject.name} exam`}
               </h3>
               <p style={styles.bottomSub}>
                 {activeTab === 'books'
@@ -941,7 +941,7 @@ const Resources = () => {
             </div>
             <Link to={activeTab === 'books' ? '/assessments' : subject.assessmentPath}>
               <Button variant="primary" size="md">
-                <span>{activeTab === 'books' ? 'Browse tests' : 'Start test'}</span>
+                <span>{activeTab === 'books' ? 'Browse certifications' : 'Take Exam'}</span>
                 <ArrowRight size={16} />
               </Button>
             </Link>

@@ -14,6 +14,7 @@ import {
   getBooksForSubject,
 } from '../src/data/resources/books.js';
 import { VIDEOS_BY_SUBJECT, getVideosForSubject } from '../src/data/resources/videos.js';
+import { ROADMAPS, getRoadmapById } from '../src/data/roadmaps.js';
 import { PASS_RATIO, isPassing, calculateGrade, evaluateAttempt } from '../src/utils/grading.js';
 import {
   generateCredentialId,
@@ -659,6 +660,7 @@ test('SEO, Open Graph, robots.txt, sitemap.xml, and Footer Verify link', () => {
   assert.ok(sitemap.includes('<loc>https://pages4dev.pages.dev/</loc>'));
   assert.ok(sitemap.includes('<loc>https://pages4dev.pages.dev/assessments</loc>'));
   assert.ok(sitemap.includes('<loc>https://pages4dev.pages.dev/resources</loc>'));
+  assert.ok(sitemap.includes('<loc>https://pages4dev.pages.dev/roadmaps</loc>'));
   assert.ok(sitemap.includes('<loc>https://pages4dev.pages.dev/verify</loc>'));
   for (const id of SUBJECT_IDS) {
     assert.ok(
@@ -735,6 +737,34 @@ test('Pages4Dev PDF Book Library & Curated Videos: all 15 local PDFs + covers ex
           video.level?.trim() &&
           video.summary?.trim()
       );
+    }
+  }
+});
+
+test('Learning Roadmaps: Frontend, Backend, and CS tracks resolve all linked subjects and local PDF books', () => {
+  assert.deepEqual(
+    ROADMAPS.map((r) => r.id),
+    ['frontend', 'backend', 'cs']
+  );
+  assert.equal(getRoadmapById('unknown'), null);
+  assert.equal(getRoadmapById('frontend')?.title, 'Frontend Developer');
+  assert.equal(getRoadmapById('backend')?.title, 'Backend Developer');
+  assert.equal(getRoadmapById('cs')?.title, 'CS Fundamentals');
+
+  for (const track of ROADMAPS) {
+    assert.ok(Array.isArray(track.flowLabels) && track.flowLabels.length >= 3);
+    assert.ok(Array.isArray(track.steps) && track.steps.length >= 3);
+    for (const step of track.steps) {
+      const items = step.isChoice ? step.choices : [step];
+      for (const item of items) {
+        if (item.subjectId) {
+          assert.ok(getSubjectById(item.subjectId), `Invalid subjectId in roadmap ${track.id}: ${item.subjectId}`);
+        }
+        if (item.book) {
+          const pdfPath = path.join(ROOT_DIR, 'public', item.book.pdfUrl);
+          assert.ok(fs.existsSync(pdfPath), `Missing roadmap PDF: ${pdfPath}`);
+        }
+      }
     }
   }
 });

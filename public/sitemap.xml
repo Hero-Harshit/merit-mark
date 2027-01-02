@@ -16,11 +16,16 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://pages4dev.pages.dev/roadmaps</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://pages4dev.pages.dev/verify</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
-  <!-- Free Resources Study Guides (12 subjects) -->
+  <!-- Resources Study Guides (12 subjects) -->
   <url>
     <loc>https://pages4dev.pages.dev/resources/html</loc>
     <changefreq>monthly</changefreq>
@@ -81,7 +86,7 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
-  <!-- Online Subject Tests (12 subjects) -->
+  <!-- Online Subject Certifications (12 subjects) -->
   <url>
     <loc>https://pages4dev.pages.dev/assessment/html</loc>
     <changefreq>monthly</changefreq>

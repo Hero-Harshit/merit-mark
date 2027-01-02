@@ -61,12 +61,16 @@ const Navbar = () => {
     if (path === '/resources') {
       return location.pathname.startsWith('/resources');
     }
+    if (path === '/roadmaps') {
+      return location.pathname.startsWith('/roadmaps');
+    }
     return location.pathname === path;
   };
 
   const navItems = [
-    { to: '/assessments', label: 'Tests', testId: 'nav-assessments' },
+    { to: '/assessments', label: 'Certifications', testId: 'nav-assessments' },
     { to: '/resources', label: 'Resources', testId: 'nav-resources' },
+    { to: '/roadmaps', label: 'Roadmaps', testId: 'nav-roadmaps' },
   ];
 
   return (

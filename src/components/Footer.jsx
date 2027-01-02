@@ -36,8 +36,9 @@ const Footer = () => {
           <div className="footer-links-area">
             <div style={styles.linkGroup}>
               <Link to="/" style={styles.link} className="text-link-hover">Home</Link>
-              <Link to="/assessments" style={styles.link} className="text-link-hover">Tests</Link>
-              <Link to="/resources" style={styles.link} className="text-link-hover">Free Resources</Link>
+              <Link to="/assessments" style={styles.link} className="text-link-hover">Certifications</Link>
+              <Link to="/resources" style={styles.link} className="text-link-hover">Resources</Link>
+              <Link to="/roadmaps" style={styles.link} className="text-link-hover">Roadmaps</Link>
               <Link to="/verify" style={styles.link} className="text-link-hover" data-testid="footer-verify-link">Verify</Link>
             </div>
             <div style={styles.subjectRow}>

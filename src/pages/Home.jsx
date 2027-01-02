@@ -49,7 +49,7 @@ const Home = () => {
               </Link>
               <Link to="/assessments">
                 <Button variant="secondary" size="lg">
-                  Take a test
+                  Take Exam
                 </Button>
               </Link>
             </div>
@@ -89,7 +89,7 @@ const Home = () => {
           <div style={styles.sectionHead}>
             <h2 style={styles.sectionTitle}>Explore subjects</h2>
             <Link to="/assessments" style={styles.viewAll} className="text-link-hover">
-              All tests <ArrowRight size={15} />
+              All certifications <ArrowRight size={15} />
             </Link>
           </div>
 

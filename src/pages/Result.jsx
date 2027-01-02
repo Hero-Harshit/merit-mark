@@ -134,7 +134,7 @@ const Result = () => {
         {/* Top Row */}
         <div style={styles.header}>
           <div>
-            <div style={styles.subjectLabel}>{subject.name} test result</div>
+            <div style={styles.subjectLabel}>{subject.name} exam result</div>
             <h1 style={styles.scoreTitle}>
               <span
                 data-testid="result-score-value"
@@ -220,7 +220,7 @@ const Result = () => {
             <div style={styles.failActions}>
               <Link to={subject.resourcePath}>
                 <Button variant="secondary" type="button">
-                  Free resources
+                  Resources
                 </Button>
               </Link>
               <Button

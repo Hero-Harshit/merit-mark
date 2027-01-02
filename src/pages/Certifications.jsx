@@ -23,7 +23,7 @@ const Certifications = () => {
   return (
     <div className="animate-fade-in portal-container" style={styles.container}>
       <div style={styles.header}>
-        <h1 style={styles.title}>Tests</h1>
+        <h1 style={styles.title}>Certifications</h1>
         <p style={styles.subtitle}>
           12 core domains. 30 questions, 30 minutes each.
         </p>
@@ -34,7 +34,7 @@ const Certifications = () => {
           <Search size={17} style={styles.searchIcon} aria-hidden="true" />
           <input
             type="search"
-            aria-label="Search tests"
+            aria-label="Search certifications"
             placeholder="Search subjects..."
             className="mm-search-slant-input"
             style={styles.searchInput}

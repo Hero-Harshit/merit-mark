@@ -340,7 +340,7 @@ const completeAssessment = async (
   assert.equal(
     await page.getByTestId('btn-begin-assessment').isDisabled(),
     true,
-    `${subjectId}: Start test must be disabled until full name is entered`
+    `${subjectId}: Start exam must be disabled until full name is entered`
   );
   await page.locator('#cand-name-prefill').fill('Test Student');
   await page.getByTestId('btn-begin-assessment').click();
@@ -431,7 +431,7 @@ const runTests = async () => {
 
   try {
     // ------------------------------------------------------------------
-    // TEST 1: Routes, Visual Consistency (1440x900 & 375x812), Catalog & 12 Free Resources
+    // TEST 1: Routes, Visual Consistency (1440x900 & 375x812), Catalog & 12 Resources
     // ------------------------------------------------------------------
     console.log('Running Test 1: Routes, Visuals (1440x900 & 375x812), Catalog & 12 Resources...');
     {
@@ -460,6 +460,39 @@ const runTests = async () => {
       );
       assert.ok(homeFooterText.includes('Verify'), 'Footer missing "Verify" link');
       assert.equal(await page.title(), 'Pages4Dev | The Global Standard for Tech Skills');
+
+      // Verify Navbar order: Certifications -> Resources -> Roadmaps
+      const navOrder = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('.portal-nav-links a')).map((el) =>
+          el.textContent.trim()
+        )
+      );
+      assert.deepEqual(navOrder, ['Certifications', 'Resources', 'Roadmaps']);
+
+      // Test Learning Roadmaps (/roadmaps) and all 3 tracks
+      await page.getByTestId('nav-roadmaps').click();
+      await page.waitForURL((url) => url.pathname === '/roadmaps');
+      await page.getByTestId('roadmap-content-frontend').waitFor({ state: 'visible' });
+      await page.waitForFunction((expected) => document.title === expected, 'Learning Roadmaps | Pages4Dev');
+      await page.getByTestId('roadmap-toggle-fe-html').click();
+      await page.waitForFunction(() =>
+        document.querySelector('.rm-progress-value')?.textContent?.includes('1 / 5')
+      );
+      await page.getByTestId('roadmap-toggle-fe-html').click();
+      await assertPageClean(page, 'Roadmaps Frontend (1440x900)');
+
+      await page.getByTestId('roadmap-tab-backend').click();
+      await page.waitForURL((url) => url.pathname === '/roadmaps' && url.search === '?track=backend');
+      await page.getByTestId('roadmap-content-backend').waitFor({ state: 'visible' });
+      await page.getByTestId('roadmap-choice-python').waitFor({ state: 'visible' });
+      await page.getByTestId('roadmap-choice-java').waitFor({ state: 'visible' });
+      await page.getByTestId('roadmap-choice-node').waitFor({ state: 'visible' });
+      await assertPageClean(page, 'Roadmaps Backend (1440x900)');
+
+      await page.getByTestId('roadmap-tab-cs').click();
+      await page.waitForURL((url) => url.pathname === '/roadmaps' && url.search === '?track=cs');
+      await page.getByTestId('roadmap-content-cs').waitFor({ state: 'visible' });
+      await assertPageClean(page, 'Roadmaps CS Fundamentals (1440x900)');
 
       // Click subtle Footer Verify link
       await page.getByTestId('footer-verify-link').click();
@@ -517,7 +550,8 @@ const runTests = async () => {
         const content = page.getByTestId(`resource-content-${id}`);
         await content.waitFor({ state: 'visible' });
         const guideText = await content.innerText();
-        assert.ok(guideText.includes('Free Resources'), `${id} guide missing Free Resources label`);
+        assert.ok(guideText.includes('Resources'), `${id} guide missing Resources label`);
+        assert.ok(!/free\s+resources/i.test(guideText), `${id} guide should use "Resources", not "Free Resources"`);
         assert.ok(!/pass mark/i.test(guideText), `${id} guide should not show pass mark clutter`);
         const subjMeta = subjects.find((s) => s.id === id);
         await page.waitForFunction(
@@ -685,7 +719,14 @@ const runTests = async () => {
       await mobilePage.getByTestId('resources-videos-react').waitFor({ state: 'visible' });
       await assertPageClean(mobilePage, 'Resources react videos (mobile 375x812)');
 
-      // Mobile briefing: required Full name input must appear above Start test button
+      await mobilePage.goto(`${baseUrl}/roadmaps`, { waitUntil: 'load' });
+      await mobilePage.getByTestId('roadmap-content-frontend').waitFor({ state: 'visible' });
+      await assertPageClean(mobilePage, 'Roadmaps frontend (mobile 375x812)');
+      await mobilePage.getByTestId('roadmap-tab-backend').click();
+      await mobilePage.getByTestId('roadmap-content-backend').waitFor({ state: 'visible' });
+      await assertPageClean(mobilePage, 'Roadmaps backend (mobile 375x812)');
+
+      // Mobile briefing: required Full name input must appear above Start exam button
       await mobilePage.goto(`${baseUrl}/assessment/python`, { waitUntil: 'load' });
       await mobilePage.getByTestId('assessment-declaration').waitFor({ state: 'visible' });
       const briefingOrder = await mobilePage.evaluate(() => {
@@ -698,7 +739,7 @@ const runTests = async () => {
       });
       assert.ok(
         briefingOrder.nameTop >= 0 && briefingOrder.nameTop < briefingOrder.btnTop,
-        `Mobile briefing should show Full name above Start test: ${JSON.stringify(briefingOrder)}`
+        `Mobile briefing should show Full name above Start exam: ${JSON.stringify(briefingOrder)}`
       );
 
       await mobileCtx.close();

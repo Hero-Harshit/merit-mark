@@ -7,6 +7,7 @@ import { getSubjectById } from './data/subjects';
 
 const Certifications = lazy(() => import('./pages/Certifications'));
 const Resources = lazy(() => import('./pages/Resources'));
+const Roadmaps = lazy(() => import('./pages/Roadmaps'));
 const Assessment = lazy(() => import('./pages/Assessment'));
 const Result = lazy(() => import('./pages/Result'));
 const Certificate = lazy(() => import('./pages/Certificate'));
@@ -20,34 +21,37 @@ const getPageTitle = (pathname) => {
     return 'Pages4Dev | The Global Standard for Tech Skills';
   }
   if (clean === '/assessments' || clean === '/certifications') {
-    return 'Tests | Pages4Dev';
+    return 'Certifications | Pages4Dev';
   }
   if (clean === '/resources') {
-    return 'Free Resources | Pages4Dev';
+    return 'Resources | Pages4Dev';
+  }
+  if (clean === '/roadmaps') {
+    return 'Learning Roadmaps | Pages4Dev';
   }
   if (clean.startsWith('/resources/')) {
     const subjectId = clean.slice('/resources/'.length).split('/')[0];
     const subject = getSubjectById(subjectId);
     return subject
       ? `${subject.name} Study Guide | Pages4Dev`
-      : 'Free Resources | Pages4Dev';
+      : 'Resources | Pages4Dev';
   }
   if (clean.startsWith('/assessment/')) {
     const subjectId = clean.slice('/assessment/'.length).split('/')[0];
     const subject = getSubjectById(subjectId);
     return subject
-      ? `${subject.name} Test | Pages4Dev`
-      : 'Tests | Pages4Dev';
+      ? `${subject.name} Exam | Pages4Dev`
+      : 'Certifications | Pages4Dev';
   }
   if (clean.startsWith('/course/')) {
     const subjectId = clean.slice('/course/'.length).split('/')[0];
     const subject = getSubjectById(subjectId);
     return subject
       ? `${subject.name} Study Guide | Pages4Dev`
-      : 'Free Resources | Pages4Dev';
+      : 'Resources | Pages4Dev';
   }
   if (clean === '/result') {
-    return 'Test Result | Pages4Dev';
+    return 'Exam Result | Pages4Dev';
   }
   if (clean === '/certificate') {
     return 'Certificate of Merit | Pages4Dev';
@@ -99,6 +103,7 @@ const App = () => {
             <Route path="/certifications" element={<Certifications />} />
             <Route path="/resources" element={<Resources />} />
             <Route path="/resources/:subjectId" element={<Resources />} />
+            <Route path="/roadmaps" element={<Roadmaps />} />
             <Route path="/course/:subjectId" element={<CourseRedirect />} />
             <Route path="/assessment/:subjectId" element={<Assessment />} />
             <Route path="/result" element={<Result />} />

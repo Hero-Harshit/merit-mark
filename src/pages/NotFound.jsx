@@ -10,18 +10,18 @@ const NotFound = () => {
         <div style={styles.code}>404</div>
         <h1 style={styles.heading}>Page not found</h1>
         <p style={styles.text}>
-          That link does not exist on Pages4Dev. Explore resources or take an assessment instead.
+          That link does not exist on Pages4Dev. Explore resources or take an exam instead.
         </p>
         <div style={styles.actions}>
           <Link to="/assessments">
             <Button variant="primary" size="md">
-              <span>Browse tests</span>
+              <span>Browse certifications</span>
               <ArrowRight size={16} />
             </Button>
           </Link>
           <Link to="/resources">
             <Button variant="secondary" size="md">
-              Free resources
+              Resources
             </Button>
           </Link>
         </div>

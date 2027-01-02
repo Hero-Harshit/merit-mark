@@ -31,7 +31,7 @@ const SubjectCard = ({ subject }) => {
           style={styles.guideLink}
           className="text-link-hover"
         >
-          Free resources
+          Resources
         </Link>
         <Link
           to={subject.assessmentPath}
@@ -39,7 +39,7 @@ const SubjectCard = ({ subject }) => {
           style={styles.startLink}
           className="text-link-hover"
         >
-          <span>Start test</span>
+          <span>Take Exam</span>
           <ArrowRight size={14} />
         </Link>
       </div>

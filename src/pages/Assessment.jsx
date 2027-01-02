@@ -231,7 +231,7 @@ const AssessmentSession = ({ subject, questions }) => {
   const handleBeginExam = () => {
     const trimmedName = candidateName.trim();
     if (!trimmedName) {
-      setNameError('Enter your full name to start the test.');
+      setNameError('Enter your full name to start the exam.');
       return;
     }
     if (!declarationChecked) return;
@@ -340,7 +340,7 @@ const AssessmentSession = ({ subject, questions }) => {
         <header style={styles.topBar}>
           <div className="portal-container" style={styles.topBarInner}>
             <Link to="/assessments" style={styles.backLink} className="text-link-hover">
-              <ArrowLeft size={16} /> All tests
+              <ArrowLeft size={16} /> All certifications
             </Link>
             <span style={styles.topBarBrand}>
               <span style={styles.topBarLogoWrap}>
@@ -420,13 +420,13 @@ const AssessmentSession = ({ subject, questions }) => {
                   onChange={(e) => setDeclarationChecked(e.target.checked)}
                   style={styles.checkbox}
                 />
-                <span>I am ready to start the 30-minute {subject.name} test.</span>
+                <span>I am ready to start the 30-minute {subject.name} exam.</span>
               </label>
 
               <div style={styles.instActions}>
                 <Link to={subject.resourcePath}>
                   <Button variant="secondary" type="button">
-                    Free resources
+                    Resources
                   </Button>
                 </Link>
                 <Button
@@ -437,7 +437,7 @@ const AssessmentSession = ({ subject, questions }) => {
                   onClick={handleBeginExam}
                   data-testid="btn-begin-assessment"
                 >
-                  Start test <ChevronRight size={17} />
+                  Start exam <ChevronRight size={17} />
                 </Button>
               </div>
             </div>
@@ -756,7 +756,7 @@ const AssessmentSession = ({ subject, questions }) => {
                 }}
                 data-testid="btn-open-submit"
               >
-                Finish test
+                Finish exam
               </Button>
             </div>
           </div>
@@ -772,7 +772,7 @@ const AssessmentSession = ({ subject, questions }) => {
         >
           <div className="mm-card-slant" style={styles.modalCard}>
             <h2 style={styles.modalTitle} id="submit-modal-title">
-              Submit your {subject.name} test?
+              Submit your {subject.name} exam?
             </h2>
             <p style={styles.modalText}>
               {answeredCount} of {totalQuestions} answered, {visitedUnansweredCount} skipped, {markedCount} marked for review.
@@ -787,7 +787,7 @@ const AssessmentSession = ({ subject, questions }) => {
                 onClick={finalizeSubmission}
                 data-testid="btn-confirm-submit"
               >
-                Submit test
+                Submit exam
               </Button>
             </div>
           </div>
