@@ -41,45 +41,6 @@ export const sqlStudyGuide = {
             'WHERE filters individual rows before grouping occurs; HAVING filters aggregated groups after GROUP BY has been computed.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Schema Constraints & Safe NULL Handling',
-          code: `CREATE TABLE candidates (
-  candidate_id INT PRIMARY KEY,
-  full_name VARCHAR(120) NOT NULL,
-  cohort_code VARCHAR(20) DEFAULT 'OPEN'
-);
-
-CREATE TABLE attempts (
-  attempt_id INT PRIMARY KEY,
-  candidate_id INT NOT NULL
-    REFERENCES candidates(candidate_id) ON DELETE CASCADE,
-  score INT NOT NULL CHECK (score BETWEEN 0 AND 30),
-  remarks VARCHAR(255)
-);
-
-SELECT
-  candidate_id,
-  COALESCE(remarks, 'No remarks recorded') AS summary_note
-FROM attempts
-WHERE remarks IS NOT NULL;`,
-          note: 'CHECK constraints enforce domain invariants at the storage boundary, preventing invalid scores regardless of which client writes to the table.',
-        },
-        {
-          title: 'Grouping & Post-Aggregation Filtering',
-          code: `SELECT
-  c.cohort_code,
-  COUNT(*) AS total_attempts,
-  AVG(a.score) AS avg_score
-FROM candidates c
-JOIN attempts a ON a.candidate_id = c.candidate_id
-WHERE a.score >= 10
-GROUP BY c.cohort_code
-HAVING COUNT(*) >= 5
-ORDER BY avg_score DESC;`,
-          note: 'Filtering out scores below 10 in WHERE shrinks the working set prior to grouping, while HAVING enforces the minimum group size of 5.',
-        },
-      ],
       bestPractices: [
         'Qualify non-aggregated columns consistently: every non-aggregated expression in SELECT must appear in GROUP BY.',
         'Prefer explicit column lists over SELECT * in production queries to avoid breaking callers on schema evolution.',
@@ -118,45 +79,6 @@ ORDER BY avg_score DESC;`,
           term: 'Correlated vs. Non-Correlated Subqueries',
           description:
             'A non-correlated subquery runs once independently, whereas a correlated subquery references columns from the outer row, making EXISTS/NOT EXISTS a clean choice for semi-join checks.',
-        },
-      ],
-      codeExamples: [
-        {
-          title: 'Safe Anti-Join with NOT EXISTS vs. LEFT JOIN',
-          code: `-- Preferred: immune to NULL values in attempts.candidate_id
-SELECT c.candidate_id, c.full_name
-FROM candidates c
-WHERE NOT EXISTS (
-  SELECT 1
-  FROM attempts a
-  WHERE a.candidate_id = c.candidate_id
-);
-
--- Equivalent outer anti-join pattern
-SELECT c.candidate_id, c.full_name
-FROM candidates c
-LEFT JOIN attempts a ON a.candidate_id = c.candidate_id
-WHERE a.attempt_id IS NULL;`,
-          note: 'Always prefer NOT EXISTS over NOT IN when checking for missing relationships across nullable foreign-key columns.',
-        },
-        {
-          title: 'Multi-Stage CTE with Conditional Aggregation',
-          code: `WITH scored AS (
-  SELECT
-    candidate_id,
-    score,
-    CASE
-      WHEN score >= 15 THEN 'QUALIFIED'
-      ELSE 'NOT QUALIFIED'
-    END AS status
-  FROM attempts
-)
-SELECT
-  status,
-  COUNT(*) AS attempt_count
-FROM scored
-GROUP BY status;`,
-          note: 'CASE expressions evaluate branches top-to-bottom and return on the first matching WHEN condition.',
         },
       ],
       bestPractices: [
@@ -199,50 +121,6 @@ GROUP BY status;`,
             'A composite index on (col_a, col_b) satisfies lookups on (col_a) or (col_a, col_b) via the leftmost prefix rule, but cannot efficiently serve predicates on (col_b) alone. Wrapping an indexed column in a function (e.g., YEAR(created_at) = 2026) makes the predicate non-sargable and forces a full scan.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Top-N Per Group & Running Frame with Window Functions',
-          code: `WITH ranked AS (
-  SELECT
-    subject_id,
-    candidate_id,
-    score,
-    DENSE_RANK() OVER (
-      PARTITION BY subject_id
-      ORDER BY score DESC
-    ) AS subject_rank,
-    score - LAG(score) OVER (
-      PARTITION BY subject_id
-      ORDER BY attempt_id
-    ) AS delta_from_prev
-  FROM attempts
-)
-SELECT subject_id, candidate_id, score, delta_from_prev
-FROM ranked
-WHERE subject_rank <= 3;`,
-          note: 'Because window functions evaluate after WHERE and GROUP BY, wrapping them in a CTE or derived table is required before filtering on window results.',
-        },
-        {
-          title: 'Recursive Hierarchy & Sargable Date Range',
-          code: `WITH RECURSIVE topic_tree AS (
-  SELECT topic_id, parent_id, title, 0 AS depth
-  FROM topics
-  WHERE parent_id IS NULL
-  UNION ALL
-  SELECT t.topic_id, t.parent_id, t.title, tt.depth + 1
-  FROM topics t
-  JOIN topic_tree tt ON t.parent_id = tt.topic_id
-)
-SELECT * FROM topic_tree;
-
--- Index-friendly range filter (avoids YEAR(col) = 2026)
-SELECT attempt_id, score
-FROM attempts
-WHERE submitted_at >= '2026-01-01'
-  AND submitted_at < '2027-01-01';`,
-          note: 'Expressing date filters as half-open intervals [start, next_period) preserves B-Tree range scans on submitted_at.',
-        },
-      ],
       bestPractices: [
         'Inspect query plans with EXPLAIN ANALYZE to compare estimated vs. actual row counts and spot unexpected Sequential Scans.',
         'Order composite index columns by equality predicates first and range predicates last.',
@@ -254,52 +132,42 @@ WHERE submitted_at >= '2026-01-01'
   quickReference: [
     {
       item: 'Execution order',
-      syntax: 'FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY',
       description: 'Logical evaluation order explaining alias visibility and filtering phases.',
     },
     {
       item: 'NULL check',
-      syntax: 'WHERE col IS NULL / COALESCE(col, fallback)',
       description: 'Handles unknown values properly under three-valued SQL logic.',
     },
     {
       item: 'Anti-join',
-      syntax: 'WHERE NOT EXISTS (SELECT 1 FROM b WHERE b.k = a.k)',
       description: 'Finds unmatched rows safely even when nullable keys exist.',
     },
     {
       item: 'Set combine',
-      syntax: 'SELECT ... UNION ALL SELECT ...',
       description: 'Concatenates compatible result sets without costly sort deduplication.',
     },
     {
       item: 'CTE',
-      syntax: 'WITH cte AS (SELECT ...) SELECT * FROM cte;',
       description: 'Defines a readable named temporary result set for the query.',
     },
     {
       item: 'ROW_NUMBER()',
-      syntax: 'ROW_NUMBER() OVER (PARTITION BY g ORDER BY v DESC)',
       description: 'Assigns strictly unique sequential integers 1, 2, 3 per partition.',
     },
     {
       item: 'DENSE_RANK()',
-      syntax: 'DENSE_RANK() OVER (PARTITION BY g ORDER BY v DESC)',
       description: 'Assigns identical ranks to ties without leaving gaps.',
     },
     {
       item: 'LAG() / LEAD()',
-      syntax: 'LAG(score, 1) OVER (ORDER BY id)',
       description: 'Reads previous or subsequent row values without a self-join.',
     },
     {
       item: 'Transaction control',
-      syntax: 'BEGIN; ... COMMIT; / ROLLBACK;',
       description: 'Groups DML statements into an atomic all-or-nothing unit of work.',
     },
     {
       item: 'Composite index',
-      syntax: 'CREATE INDEX idx ON tbl (a, b);',
       description: 'Speeds up filters matching leftmost prefix (a) or (a, b).',
     },
   ],

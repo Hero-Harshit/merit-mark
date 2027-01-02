@@ -46,33 +46,6 @@ export const osStudyGuide = {
             'A **zombie** finished running but still awaits its parent calling `wait()` to read its exit code. An **orphan** outlives its parent and gets adopted by `init`/`systemd`.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Inspecting Processes & Threads (Linux)',
-          code: `# List processes sorted by CPU usage
-ps -eo pid,ppid,stat,pcpu,pmem,comm --sort=-pcpu | head
-
-# Count active threads for a specific PID
-ls /proc/1234/task | wc -l
-
-# Inspect recent system calls made by a command
-strace -c ls /tmp`,
-          note: 'Notice how `Z` in the `stat` column indicates a zombie process waiting to be reaped.',
-        },
-        {
-          title: 'Round Robin Quantum Trade-Off',
-          code: `Jobs: P1 (10ms), P2 (4ms), P3 (6ms)
-
-Quantum = 2ms (responsive, more switches):
-| P1 | P2 | P3 | P1 | P2 | P3 | P1 | P3 | P1 | P1 |
-  0    2    4    6    8   10   12   14   16   18   20
-
-Quantum = 100ms (behaves like FCFS):
-|      P1      |  P2  |   P3   |
-  0           10     14       20`,
-          note: 'Too small a quantum wastes CPU cycles on context switches; too large degrades interactive responsiveness.',
-        },
-      ],
       bestPractices: [
         'Use threads for shared-memory concurrency and separate processes when strong fault isolation matters.',
         'Keep Round Robin quanta larger than context-switch cost (typically 10ms to 100ms).',
@@ -116,41 +89,6 @@ Quantum = 100ms (behaves like FCFS):
           term: 'Priority Inversion & Inheritance',
           description:
             'If a low-priority thread holds a lock needed by a high-priority thread, **priority inheritance** temporarily raises the holder priority so medium-priority jobs cannot starve it.',
-        },
-      ],
-      codeExamples: [
-        {
-          title: 'Breaking Circular Wait with Lock Ordering',
-          code: `// Deadlock risk: T1 locks A then B; T2 locks B then A
-
-// Safe: ALWAYS acquire locks in a fixed global order
-void transfer(Account from, Account to, int amount) {
-  Account first = from.id < to.id ? from : to;
-  Account second = from.id < to.id ? to : from;
-  synchronized (first) {
-    synchronized (second) {
-      from.balance -= amount;
-      to.balance += amount;
-    }
-  }
-}`,
-          note: 'Consistent global lock ordering eliminates Circular Wait without disabling concurrency.',
-        },
-        {
-          title: 'Classic Bounded Producer-Consumer Signals',
-          code: `// Initial semaphore values:
-// empty = BUFFER_SIZE   (free slots)
-// full  = 0             (ready items)
-// mutex = 1             (exclusive buffer access)
-
-producer:
-  wait(empty); wait(mutex); push(item);
-  signal(mutex); signal(full);
-
-consumer:
-  wait(full); wait(mutex); item = pop();
-  signal(mutex); signal(empty);`,
-          note: 'Always acquire `empty`/`full` **before** `mutex` to avoid holding the lock while sleeping.',
         },
       ],
       bestPractices: [
@@ -198,35 +136,6 @@ consumer:
             'POSIX frees a file data blocks only when **both** link count hits 0 and all open fds close. Unmapping shared pages on multicore CPUs requires a **TLB shootdown** IPI.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Effective Access Time (EAT) Calculation',
-          code: `Given:
-  TLB hit ratio (h) = 90% (0.9)
-  TLB lookup    (t) = 10 ns
-  RAM access    (m) = 100 ns
-
-Hit  (90%): 10 + 100       = 110 ns
-Miss (10%): 10 + 100 + 100 = 210 ns
-
-EAT = (0.9 * 110) + (0.1 * 210)
-    = 99 + 21
-    = 120 ns`,
-          note: 'A 90% TLB hit rate keeps memory access close to a single RAM cycle instead of doubling latency.',
-        },
-        {
-          title: 'Checking Inodes & Hard Links (POSIX)',
-          code: `# Show inode number and link count
-ls -li report.txt
-# 104821 -rw-r--r-- 1 user user 4096 report.txt
-
-# Create a hard link pointing to the same inode
-ln report.txt report-backup.txt
-ls -li report*.txt
-# Both show inode 104821 and link count 2`,
-          note: 'Removing one link drops the count to 1; the actual data blocks stay untouched until count and open fds both hit 0.',
-        },
-      ],
       bestPractices: [
         'Use `LRU` or Clock approximation instead of FIFO to avoid Belady anomaly in caching/paging.',
         'Watch working-set size against physical RAM so servers never enter swap thrashing.',
@@ -238,52 +147,42 @@ ls -li report*.txt
   quickReference: [
     {
       item: 'System call',
-      syntax: 'open(), read(), fork(), execve()',
       description: 'Controlled trap interface from user mode into kernel mode.',
     },
     {
       item: 'FCFS / RR / SJF',
-      syntax: 'Scheduling algorithms',
       description: 'Arrival order, fair time slice, or shortest remaining job.',
     },
     {
       item: 'Mutex',
-      syntax: 'lock() / unlock() (owned)',
       description: 'Exclusive lock released by the thread that acquired it.',
     },
     {
       item: 'Semaphore',
-      syntax: 'wait() / signal() (counter)',
       description: 'Coordinates available slots or cross-thread signaling.',
     },
     {
       item: 'Deadlock rules',
-      syntax: 'ME + Hold&Wait + NoPreempt + Circular',
       description: 'All four Coffman conditions must hold simultaneously.',
     },
     {
       item: 'TLB EAT',
-      syntax: 'h(t + m) + (1 - h)(t + 2m)',
       description: 'Average memory lookup time with a single-level page table.',
     },
     {
       item: 'Page fault',
-      syntax: 'Trap -> Load page -> Retry',
       description: 'Loads a missing virtual page from backing store on demand.',
     },
     {
       item: 'Copy-on-Write',
-      syntax: 'fork() shared read-only pages',
       description: 'Delays duplicating memory pages until a process writes.',
     },
     {
       item: 'Inode cleanup',
-      syntax: 'linkCount == 0 && openFds == 0',
       description: 'Condition for freeing POSIX file data blocks on disk.',
     },
     {
       item: 'TLB shootdown',
-      syntax: 'IPI invalidate remote TLBs',
       description: 'Keeps multicore virtual-to-physical caches coherent on unmap.',
     },
   ],

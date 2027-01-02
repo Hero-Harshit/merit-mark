@@ -46,64 +46,6 @@ export const reactStudyGuide = {
             'A controlled input binds `value` (or `checked`) to React state and updates via `onChange`, giving React single-source-of-truth validation and formatting control. An uncontrolled input lets the DOM hold its own state and is read on demand through a `ref` or `FormData`.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Functional State Updaters & Immutable Array Operations',
-          code: `import { useState } from 'react';
-
-export function TaskChecklist() {
-  const [tasks, setTasks] = useState([
-    { id: 't1', label: 'Review closures', done: false },
-    { id: 't2', label: 'Practice hooks', done: true },
-  ]);
-
-  function toggleTask(id) {
-    setTasks((prev) =>
-      prev.map((task) =>
-        task.id === id ? { ...task, done: !task.done } : task
-      )
-    );
-  }
-
-  return (
-    <ul>
-      {tasks.map((task) => (
-        <li key={task.id}>
-          <label>
-            <input
-              type="checkbox"
-              checked={task.done}
-              onChange={() => toggleTask(task.id)}
-            />
-            {task.label}
-          </label>
-        </li>
-      ))}
-    </ul>
-  );
-}`,
-          note: 'Combining a functional updater (`prev => ...`) with immutable `.map()` and stable `task.id` keys guarantees accurate state updates even under rapid clicks.',
-        },
-        {
-          title: 'Deriving Values During Render Instead of Redundant State',
-          code: `function ScoreSummary({ scores }) {
-  // Derived during render (no extra state needed)
-  const passedCount = scores.filter((s) => s >= 50).length;
-  const total = scores.reduce((sum, s) => sum + s, 0);
-  const average = scores.length
-    ? Math.round(total / scores.length)
-    : 0;
-
-  return (
-    <div>
-      <span>Passed: {passedCount}</span>
-      <span>Average: {average}%</span>
-    </div>
-  );
-}`,
-          note: 'Computing derived totals directly from props or existing state eliminates out-of-sync state bugs and avoids redundant render passes.',
-        },
-      ],
       bestPractices: [
         'Never mutate objects or arrays stored in React state; always replace them with new copies.',
         'Always pass stable, unique domain IDs to `key` on mapped lists rather than array indices for dynamic collections.',
@@ -147,70 +89,6 @@ export function TaskChecklist() {
           term: 'Custom Hooks for Logic Reuse',
           description:
             'A custom hook (`useSomething`) is a JavaScript function whose name starts with `use` and that calls built-in hooks. Custom hooks share stateful behavior, not shared state itself; each component calling the hook receives its own isolated hook state.',
-        },
-      ],
-      codeExamples: [
-        {
-          title: 'Race-Safe Data Fetching in useEffect with AbortController',
-          code: `import { useEffect, useState } from 'react';
-
-export function SubjectPreview({ subjectId }) {
-  const [guide, setGuide] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setError(null);
-
-    fetch(\`/api/guides/\${subjectId}\`, {
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(\`HTTP \${res.status}\`);
-        return res.json();
-      })
-      .then((data) => setGuide(data))
-      .catch((err) => {
-        if (err.name !== 'AbortError') setError(err.message);
-      });
-
-    return () => controller.abort();
-  }, [subjectId]);
-
-  if (error) return <p role="alert">{error}</p>;
-  return <article>{guide?.title ?? 'Loading...'}</article>;
-}`,
-          note: 'Aborting the previous request in the cleanup function prevents slow earlier responses from overwriting a newer `subjectId` selection.',
-        },
-        {
-          title: 'Splitting State & Dispatch Contexts to Prevent Unnecessary Renders',
-          code: `import { createContext, useContext, useReducer } from 'react';
-
-const StateCtx = createContext(null);
-const DispatchCtx = createContext(null);
-
-function reducer(state, action) {
-  switch (action.type) {
-    case 'INCREMENT':
-      return { count: state.count + 1 };
-    default:
-      return state;
-  }
-}
-
-export function CounterProvider({ children }) {
-  const [state, dispatch] = useReducer(reducer, { count: 0 });
-  return (
-    <StateCtx.Provider value={state}>
-      <DispatchCtx.Provider value={dispatch}>
-        {children}
-      </DispatchCtx.Provider>
-    </StateCtx.Provider>
-  );
-}
-
-export const useCounterDispatch = () => useContext(DispatchCtx);`,
-          note: 'Components that only invoke `dispatch` subscribe to `DispatchCtx` and never re-render when `state.count` updates.',
         },
       ],
       bestPractices: [
@@ -258,67 +136,6 @@ export const useCounterDispatch = () => useContext(DispatchCtx);`,
             'When reading mutable stores outside React (browser APIs, external state libraries) during concurrent rendering, `useSyncExternalStore(subscribe, getSnapshot)` guarantees consistent snapshots across a single render pass so different parts of the UI never display conflicting store versions ("tearing").',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Non-Blocking Filter Updates with useTransition',
-          code: `import { useState, useTransition } from 'react';
-
-export function FilterableCatalog({ items }) {
-  const [query, setQuery] = useState('');
-  const [filtered, setFiltered] = useState(items);
-  const [isPending, startTransition] = useTransition();
-
-  function handleSearch(event) {
-    const nextQuery = event.target.value;
-    setQuery(nextQuery); // Urgent: updates input immediately
-
-    startTransition(() => {
-      const lower = nextQuery.toLowerCase();
-      setFiltered(
-        items.filter((item) =>
-          item.title.toLowerCase().includes(lower)
-        )
-      );
-    });
-  }
-
-  return (
-    <div>
-      <input
-        value={query}
-        onChange={handleSearch}
-        placeholder="Filter catalog..."
-      />
-      {isPending && <span>Updating results...</span>}
-      <ul>
-        {filtered.map((item) => (
-          <li key={item.id}>{item.title}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}`,
-          note: 'Separating the urgent `setQuery` update from the transitioned `setFiltered` update keeps keystrokes responsive even for large datasets.',
-        },
-        {
-          title: 'Subscribing Safely to Browser Media Queries with useSyncExternalStore',
-          code: `import { useSyncExternalStore } from 'react';
-
-function useMediaQuery(query) {
-  return useSyncExternalStore(
-    (onStoreChange) => {
-      const mql = window.matchMedia(query);
-      mql.addEventListener('change', onStoreChange);
-      return () =>
-        mql.removeEventListener('change', onStoreChange);
-    },
-    () => window.matchMedia(query).matches,
-    () => false
-  );
-}`,
-          note: 'Providing a subscribe callback, client snapshot, and server fallback ensures tear-free synchronization with external browser APIs.',
-        },
-      ],
       bestPractices: [
         'Push state down or lift children props (`{children}`) before reaching for `React.memo`; composition often prevents re-renders with zero memoization overhead.',
         'Measure with React DevTools Profiler before wrapping trivial calculations in `useMemo` or `useCallback`.',
@@ -330,52 +147,42 @@ function useMediaQuery(query) {
   quickReference: [
     {
       item: 'useState',
-      syntax: 'const [val, setVal] = useState(init)',
       description: 'Declares local component state; supports lazy initializer function and functional updaters.',
     },
     {
       item: 'useEffect',
-      syntax: 'useEffect(() => { ... return cleanup; }, [deps])',
       description: 'Runs post-paint side effects and cleans up prior listeners on dependency change or unmount.',
     },
     {
       item: 'useRef',
-      syntax: 'const ref = useRef(initial)',
       description: 'Holds mutable `.current` reference across renders without triggering re-renders.',
     },
     {
       item: 'useReducer',
-      syntax: 'const [state, dispatch] = useReducer(reducer, init)',
       description: 'Manages multi-field state updates through pure action-driven reducer transitions.',
     },
     {
       item: 'useContext',
-      syntax: 'const theme = useContext(ThemeContext)',
       description: 'Reads nearest ancestor Context Provider value and subscribes to reference updates.',
     },
     {
       item: 'React.memo',
-      syntax: 'export default memo(Component)',
       description: 'Skips child re-renders when props remain shallowly equal via `Object.is`.',
     },
     {
       item: 'useMemo / useCallback',
-      syntax: 'useMemo(() => calc(a), [a]) / useCallback(fn, [deps])',
       description: 'Caches computed values or preserves function references between renders.',
     },
     {
       item: 'useLayoutEffect',
-      syntax: 'useLayoutEffect(() => measureDom(), [deps])',
       description: 'Executes synchronously after DOM mutation and before browser paint.',
     },
     {
       item: 'useTransition',
-      syntax: 'const [isPending, startTransition] = useTransition()',
       description: 'Marks non-urgent UI updates as interruptible so user inputs stay responsive.',
     },
     {
       item: 'ErrorBoundary / Suspense',
-      syntax: '<ErrorBoundary><Suspense fallback={...}>...</Suspense></ErrorBoundary>',
       description: 'Isolates render failures and coordinates declarative loading fallbacks.',
     },
   ],

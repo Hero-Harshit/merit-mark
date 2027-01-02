@@ -46,35 +46,6 @@ export const javaStudyGuide = {
             'Constructors match the class name with no return type. Overloading lets one class define multiple methods or constructors with the same name but different parameter lists.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Simple Class with Constructor & Records',
-          code: `public class Main {
-  record Student(String name, int score) {
-    boolean passed() {
-      return score >= 15;
-    }
-  }
-
-  public static void main(String[] args) {
-    var s = new Student("Aarav", 22);
-    System.out.println(s.name() + ": " + s.passed());
-  }
-}`,
-          note: '`record` automatically creates final fields, accessors, `equals`, `hashCode`, and `toString` for immutable data.',
-        },
-        {
-          title: 'Comparing Strings Safely',
-          code: `String a = "java";
-String b = new String("java");
-String c = null;
-
-System.out.println(a == b);            // false
-System.out.println(a.equals(b));       // true
-System.out.println("java".equals(c));  // false (no NPE)`,
-          note: 'Calling `.equals` on a constant literal or using `Objects.equals(a, c)` prevents `NullPointerException`.',
-        },
-      ],
       bestPractices: [
         'Use `Objects.equals(a, b)` when either object reference might be `null`.',
         'Prefer `StringBuilder` when building strings inside loops instead of repeated `+` concatenation.',
@@ -118,41 +89,6 @@ System.out.println("java".equals(c));  // false (no NPE)`,
           term: 'Streams API (Lazy Pipelines)',
           description:
             'Intermediate steps (`filter`, `map`, `sorted`) are lazy and do nothing until a terminal step (`collect`, `toList`, `count`, `reduce`) executes the pipeline.',
-        },
-      ],
-      codeExamples: [
-        {
-          title: 'try-with-resources & Checked Exceptions',
-          code: `import java.io.BufferedReader;
-import java.io.FileReader;
-import java.io.IOException;
-
-static String readFirstLine(String path)
-    throws IOException {
-  try (var reader = new BufferedReader(
-      new FileReader(path))) {
-    return reader.readLine();
-  }
-}`,
-          note: 'Any class implementing `AutoCloseable` closes automatically when the `try` block exits, even if an error is thrown.',
-        },
-        {
-          title: 'Filtering & Summarizing with Java Streams',
-          code: `import java.util.List;
-
-record Attempt(String subject, int score) {}
-
-var attempts = List.of(
-  new Attempt("Java", 24),
-  new Attempt("CSS", 12),
-  new Attempt("SQL", 19)
-);
-
-var passed = attempts.stream()
-  .filter(a -> a.score() >= 15)
-  .map(Attempt::subject)
-  .toList();`,
-          note: 'Streams do not mutate the original list; they produce a fresh result when the terminal operation runs.',
         },
       ],
       bestPractices: [
@@ -200,34 +136,6 @@ var passed = attempts.stream()
             'Virtual threads are lightweight JVM-managed threads multiplexed onto a small pool of OS carrier threads. They unmount automatically during blocking I/O, scaling to millions of tasks.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'PECS Generics & Atomic Counter',
-          code: `import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-
-static void addScores(List<? super Integer> target) {
-  target.add(15);
-  target.add(28);
-}
-
-var counter = new AtomicInteger(0);
-int next = counter.incrementAndGet(); // thread-safe`,
-          note: '`List<? super Integer>` accepts `List<Integer>`, `List<Number>`, or `List<Object>`.',
-        },
-        {
-          title: 'Virtual Thread Executor (Java 21)',
-          code: `import java.util.concurrent.Executors;
-
-try (var pool = Executors
-    .newVirtualThreadPerTaskExecutor()) {
-  pool.submit(() -> {
-    System.out.println(Thread.currentThread());
-  });
-}`,
-          note: 'Closing the executor waits for submitted virtual threads to complete before moving on.',
-        },
-      ],
       bestPractices: [
         'Use `AtomicInteger` or `synchronized` for shared counters; never rely on `volatile` for `count++`.',
         'Remember static methods are hidden by subclasses, not overridden dynamically.',
@@ -239,52 +147,42 @@ try (var pool = Executors
   quickReference: [
     {
       item: 'Entry point',
-      syntax: 'public static void main(String[] args)',
       description: 'Standard method invoked by the JVM when launching a class.',
     },
     {
       item: 'String compare',
-      syntax: 'Objects.equals(a, b)',
       description: 'Compares content safely without throwing NullPointerException.',
     },
     {
       item: 'Array length',
-      syntax: 'arr.length / str.length() / list.size()',
       description: 'Distinct size accessors for arrays, strings, and collections.',
     },
     {
       item: 'Immutable record',
-      syntax: 'record Point(int x, int y) {}',
       description: 'Generates final fields, constructor, equals, hashCode, toString.',
     },
     {
       item: 'try-with-resources',
-      syntax: 'try (var r = open()) { ... }',
       description: 'Automatically closes `AutoCloseable` resources on exit.',
     },
     {
       item: 'Stream pipeline',
-      syntax: 'list.stream().filter(...).toList()',
       description: 'Lazy functional transform executed on terminal step.',
     },
     {
       item: 'PECS wildcard',
-      syntax: 'List<? extends T> / List<? super T>',
       description: 'Producer extends for reading; Consumer super for writing.',
     },
     {
       item: 'Atomic counter',
-      syntax: 'new AtomicInteger().incrementAndGet()',
       description: 'Lock-free thread-safe increment without lost updates.',
     },
     {
       item: 'volatile',
-      syntax: 'private volatile boolean ready;',
       description: 'Guarantees cross-thread visibility and ordering (not atomicity).',
     },
     {
       item: 'Virtual threads',
-      syntax: 'Executors.newVirtualThreadPerTaskExecutor()',
       description: 'Runs lightweight JVM threads efficiently for blocking I/O.',
     },
   ],

@@ -46,46 +46,6 @@ export const cssStudyGuide = {
             'Pair dark ink with light surfaces (at least 4.5:1 contrast for body text). Always preserve clear `:focus-visible` outlines for keyboard users.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Predictable Base Reset & Custom Properties',
-          code: `*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-:root {
-  --brand: #0f5c4d;
-  --text: #171a1f;
-  --surface: #ffffff;
-}
-
-body {
-  font-family: system-ui, sans-serif;
-  color: var(--text);
-  line-height: 1.6;
-}`,
-          note: 'Declaring `border-box` once at the top stops padding from unexpectedly widening cards and inputs.',
-        },
-        {
-          title: 'Fluid Typography with clamp()',
-          code: `h1 {
-  /* Scales smoothly between 2rem and 3.5rem */
-  font-size: clamp(2rem, 4.5vw, 3.5rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.lead {
-  font-size: clamp(1rem, 1.4vw, 1.15rem);
-  max-width: 60ch;
-}`,
-          note: '`max-width: 60ch` keeps paragraph lines easy to scan on wide monitors.',
-        },
-      ],
       bestPractices: [
         'Use `rem` for font sizes so user browser zoom and text-size preferences keep working.',
         'Prefer class selectors over deeply nested tag chains to keep specificity flat and maintainable.',
@@ -129,47 +89,6 @@ body {
           term: 'Transitions & Smooth States',
           description:
             'Animate cheap GPU properties (`transform` and `opacity`) whenever possible. Use short durations (`150ms` to `250ms`) so interfaces feel snappy.',
-        },
-      ],
-      codeExamples: [
-        {
-          title: 'Navbar Alignment with Flexbox',
-          code: `.navbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  height: 64px;
-  padding: 0 1.5rem;
-}
-
-.nav-links {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}`,
-          note: '`justify-content: space-between` pushes brand logo left and links right cleanly with zero floats.',
-        },
-        {
-          title: 'Responsive Card Grid with CSS Grid',
-          code: `.card-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-@media (max-width: 1024px) {
-  .card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .card-grid {
-    grid-template-columns: 1fr;
-  }
-}`,
-          note: 'Using `minmax(0, 1fr)` prevents long words or code blocks inside one card from stretching the whole column.',
         },
       ],
       bestPractices: [
@@ -217,51 +136,6 @@ body {
             'A non-`none` `transform`, `filter`, or `perspective` traps `position: fixed` descendants inside that ancestor. `subgrid` lets nested cards share parent row/column tracks.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Cascade Layers & Zero-Specificity Defaults',
-          code: `@layer reset, base, components;
-
-@layer reset {
-  :where(h1, h2, h3, p) {
-    margin: 0;
-  }
-}
-
-@layer base {
-  body {
-    font-size: 1rem;
-  }
-}
-
-/* Unlayered rule always overrides layered normal rules */
-.highlight {
-  color: #0f5c4d;
-}`,
-          note: 'Layers let large projects organize resets, defaults, and overrides without escalating selector specificity.',
-        },
-        {
-          title: 'Container Queries & Subgrid Card Alignment',
-          code: `.card-slot {
-  container-type: inline-size;
-}
-
-@container (min-width: 420px) {
-  .card {
-    display: grid;
-    grid-template-columns: 120px 1fr;
-    gap: 1rem;
-  }
-}
-
-.card-child {
-  display: grid;
-  grid-template-rows: subgrid;
-  grid-row: span 3;
-}`,
-          note: 'Inline-size containment avoids layout loops by keeping the container width independent of its children.',
-        },
-      ],
       bestPractices: [
         'Use `isolation: isolate` on component wrappers to contain internal `z-index` values safely.',
         'Always add `min-width: 0` on flex/grid children that hold long text, URLs, or code blocks.',
@@ -273,52 +147,42 @@ body {
   quickReference: [
     {
       item: 'border-box',
-      syntax: 'box-sizing: border-box;',
       description: 'Includes padding and border inside declared width and height.',
     },
     {
       item: 'Flexbox',
-      syntax: 'display: flex; gap: 1rem;',
       description: 'Aligns direct children along a 1D row or column axis.',
     },
     {
       item: 'CSS Grid',
-      syntax: 'grid-template-columns: repeat(3, minmax(0, 1fr));',
       description: 'Creates equal responsive columns that shrink safely.',
     },
     {
       item: 'clamp()',
-      syntax: 'font-size: clamp(1rem, 2vw, 1.5rem);',
       description: 'Scales a value fluidly between min and max bounds.',
     },
     {
       item: 'Custom property',
-      syntax: 'var(--brand, #0f5c4d)',
       description: 'Reads a CSS variable with an optional fallback value.',
     },
     {
       item: 'Media query',
-      syntax: '@media (max-width: 768px) { ... }',
       description: 'Applies styles conditionally based on viewport size.',
     },
     {
       item: 'Sticky positioning',
-      syntax: 'position: sticky; top: 0;',
       description: 'Pins an element while scrolling inside its container.',
     },
     {
       item: '@layer',
-      syntax: '@layer reset, base, utilities;',
       description: 'Orders cascade precedence cleanly before specificity.',
     },
     {
       item: ':where()',
-      syntax: ':where(.card, .panel) p',
       description: 'Matches multiple selectors with zero specificity.',
     },
     {
       item: '@container',
-      syntax: '@container (min-width: 400px) { ... }',
       description: 'Styles children based on their parent container width.',
     },
   ],

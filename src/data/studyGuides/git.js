@@ -41,25 +41,6 @@ export const gitStudyGuide = {
             'git switch <branch> switches branches cleanly, while git switch -c <new-branch> creates and checks out a new branch without mixing file-restore semantics.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Granular Staging & Branch Snapshot Workflow',
-          code: `git switch -c feat/study-notes
-git status
-git add -p src/app.js
-git diff --staged
-git commit -m "Add keyboard navigation shortcuts to study view"
-git log --oneline --graph --decorate -n 5`,
-          note: 'Interactive hunk staging (git add -p) ensures unrelated debug edits stay out of focused, atomic commits.',
-        },
-        {
-          title: 'Stop Tracking a File Without Deleting It Locally',
-          code: `echo ".env.local" >> .gitignore
-git rm --cached .env.local
-git commit -m "Stop tracking local environment overrides"`,
-          note: 'git rm --cached removes the entry from the Staging Area and future commits while preserving the working file on disk.',
-        },
-      ],
       bestPractices: [
         'Write short, imperative commit messages (for example, "Fix timer drift on tab switch") under 50 to 72 characters.',
         'Inspect git diff --staged before every commit to verify no unintended edits or credentials are included.',
@@ -98,31 +79,6 @@ git commit -m "Stop tracking local environment overrides"`,
           term: 'Stashing Work in Progress',
           description:
             'git stash push -u -m "wip" saves both tracked and untracked changes temporarily; git stash pop reapplies and drops the entry, whereas git stash apply keeps it in the stash stack.',
-        },
-      ],
-      codeExamples: [
-        {
-          title: 'Syncing a Feature Branch Safely with Rebase',
-          code: `git fetch origin
-git rebase origin/main
-# Resolve any conflict, then:
-git add resolved-file.js
-git rebase --continue
-# Update your own remote feature branch safely:
-git push --force-with-lease origin feat/study-notes`,
-          note: '--force-with-lease aborts the push if the remote branch moved since your last fetch, protecting collaborators from lost commits.',
-        },
-        {
-          title: 'Choosing the Right Undo Command',
-          code: `# Unstage a file without losing local edits
-git restore --staged index.html
-
-# Undo the last local-only commit while keeping changes staged
-git reset --soft HEAD~1
-
-# Safely undo an already-pushed public commit
-git revert 9f3c2a1`,
-          note: 'Use git revert on shared branches so history remains append-only; reserve git reset for local unpushed commits.',
         },
       ],
       bestPractices: [
@@ -165,32 +121,6 @@ git revert 9f3c2a1`,
             'Git stores four object types inside .git/objects keyed by hash: blob (file bytes without filename), tree (directory listing of blobs/subtrees with names & modes), commit (root tree, parent hashes, author, message), and annotated tag.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Recovering Lost Commits with Reflog & Automated Bisect',
-          code: `# 1. Recover from an accidental hard reset
-git reflog -n 8
-git switch -c recovery-branch HEAD@{2}
-
-# 2. Automated regression hunt across 1,000 commits (~10 runs)
-git bisect start HEAD v1.0.0
-git bisect run npm test
-git bisect reset`,
-          note: 'Always run git bisect reset when finished to return HEAD from the detached bisect state back to your branch.',
-        },
-        {
-          title: 'Inspecting Git Objects & Parallel Worktrees',
-          code: `# Inspect commit -> tree -> blob objects directly
-git cat-file -p HEAD
-git cat-file -p HEAD^{tree}
-
-# Work on a hotfix simultaneously without stashing current work
-git worktree add ../repo-hotfix main
-# Remove once done:
-git worktree remove ../repo-hotfix`,
-          note: 'git worktree lets you check out multiple branches into separate directories backed by a single .git object database.',
-        },
-      ],
       bestPractices: [
         'Enable git config --global rerere.enabled true so Git remembers how you resolved recurring rebase conflicts.',
         'Use git commit --fixup=<sha> paired with git rebase -i --autosquash to tidy review feedback effortlessly.',
@@ -202,52 +132,42 @@ git worktree remove ../repo-hotfix`,
   quickReference: [
     {
       item: 'Hunk staging',
-      syntax: 'git add -p',
       description: 'Interactively review and stage individual diff hunks.',
     },
     {
       item: 'Staged diff',
-      syntax: 'git diff --staged',
       description: 'Shows exact changes queued in the Index vs. HEAD.',
     },
     {
       item: 'Create branch',
-      syntax: 'git switch -c <branch>',
       description: 'Creates and switches to a new branch atomically.',
     },
     {
       item: 'Unstage file',
-      syntax: 'git restore --staged <file>',
       description: 'Removes changes from Staging Area while preserving working edits.',
     },
     {
       item: 'Public undo',
-      syntax: 'git revert <commit>',
       description: 'Creates a new commit reversing an earlier commit safely.',
     },
     {
       item: 'Pointer reset',
-      syntax: 'git reset --soft|--mixed|--hard <ref>',
       description: 'Moves branch pointer with varying effects on Index and Working Tree.',
     },
     {
       item: 'History cleanup',
-      syntax: 'git rebase -i HEAD~4',
       description: 'Reorders, squashes, fixups, or edits the last 4 local commits.',
     },
     {
       item: 'Safe force push',
-      syntax: 'git push --force-with-lease',
       description: 'Updates rewritten remote branch only if no unseen commits arrived.',
     },
     {
       item: 'Binary search',
-      syntax: 'git bisect start <bad> <good>',
       description: 'Isolates regression-introducing commit in O(log N) steps.',
     },
     {
       item: 'Recovery log',
-      syntax: 'git reflog',
       description: 'Lists recent local HEAD movements to rescue orphaned commits.',
     },
   ],

@@ -793,13 +793,6 @@ pre code {
   gap: 0.75rem;
 }
 
-.resources-examples-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
-  align-items: stretch;
-}
-
 .resources-tips-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -813,9 +806,263 @@ pre code {
 
 @media (max-width: 860px) {
   .resources-concepts-grid,
-  .resources-examples-grid,
   .resources-tips-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Free Resources Top Section Bar (Quickies | Books | Videos & Tutorials) */
+.resources-section-tabs {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.resources-section-tabs-bar {
+  border-bottom: none;
+  padding: 0;
+}
+
+.resources-section-tabs-bar .resources-section-tab {
+  margin-bottom: 0;
+  padding: 0.85rem 1.2rem;
+}
+
+/* Subject selector placed inside each Quickies / Books / Videos & Tutorials tab */
+.resources-subject-strip {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  padding: 0.1rem 0.65rem;
+}
+
+.resources-section-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.15rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.resources-section-tab:hover {
+  color: var(--ink-primary);
+  background: rgba(207, 176, 92, 0.06);
+}
+
+.resources-section-tab.active {
+  color: var(--mm-gold-bright);
+  background: rgba(207, 176, 92, 0.08);
+  border-bottom-color: var(--mm-gold-bright);
+}
+
+.resources-section-count {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background: rgba(188, 212, 198, 0.08);
+  border: 1px solid var(--border-light);
+  padding: 0.08rem 0.42rem;
+}
+
+.resources-section-tab.active .resources-section-count {
+  color: #040d09;
+  background: var(--mm-gold);
+  border-color: var(--mm-gold);
+}
+
+/* Books Grid & Book Cards */
+.resources-books-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.resources-book-card {
+  position: relative;
+  display: flex;
+  background: var(--bg-surface);
+  border: 1px solid rgba(207, 176, 92, 0.28);
+  overflow: hidden;
+  transition: border-color 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
+}
+
+.resources-book-card:hover {
+  border-color: rgba(230, 203, 122, 0.72);
+  background: var(--bg-surface-hover);
+  transform: translateY(-2px);
+}
+
+.resources-book-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 6px;
+}
+
+.resources-ext-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.4rem 0.78rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--mm-gold-bright);
+  background: rgba(207, 176, 92, 0.1);
+  border: 1px solid rgba(207, 176, 92, 0.34);
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.resources-ext-link:hover {
+  background: var(--mm-gold);
+  color: #040d09;
+  border-color: var(--mm-gold);
+}
+
+/* YouTube Videos Grid & Cards */
+.resources-videos-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.05rem;
+}
+
+.resources-video-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid rgba(207, 176, 92, 0.28);
+  overflow: hidden;
+  transition: border-color 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
+}
+
+.resources-video-card:hover {
+  border-color: rgba(230, 203, 122, 0.74);
+  background: var(--bg-surface-hover);
+  transform: translateY(-2px);
+}
+
+.resources-video-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #040d09;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.resources-video-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(4, 13, 9, 0.08) 0%, rgba(4, 13, 9, 0.45) 100%);
+  transition: background-color 0.16s ease;
+}
+
+.resources-video-card:hover .resources-video-scrim {
+  background: rgba(4, 13, 9, 0.2);
+}
+
+.resources-video-play {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.6rem;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 13, 9, 0.88);
+  border: 1px solid rgba(230, 203, 122, 0.78);
+  color: var(--mm-gold-bright);
+  transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.resources-video-card:hover .resources-video-play {
+  background: var(--mm-gold);
+  color: #040d09;
+  transform: scale(1.06);
+}
+
+.resources-video-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--mm-gold-bright);
+  transition: color 0.16s ease;
+}
+
+.resources-video-card:hover .resources-video-cta {
+  color: #f2efe6;
+}
+
+/* Cross-section Keep Learning links */
+.resources-keep-learning {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.resources-next-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 1rem 1.2rem;
+  background: var(--bg-surface);
+  border: 1px solid rgba(207, 176, 92, 0.24);
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.resources-next-card:hover {
+  border-color: rgba(230, 203, 122, 0.68);
+  background: var(--bg-surface-hover);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 1219px) {
+  .resources-videos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .resources-books-grid,
+  .resources-keep-learning {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .resources-videos-grid {
+    grid-template-columns: 1fr;
+  }
+  .resources-section-tabs {
+    border-bottom: none;
+    gap: 0.45rem;
+  }
+  .resources-section-tab {
+    padding: 0.62rem 0.82rem;
+    font-size: 0.84rem;
+    border: 1px solid rgba(207, 176, 92, 0.24);
+    margin-bottom: 0;
+  }
+  .resources-section-tab.active {
+    border-color: var(--mm-gold-bright);
   }
 }
 

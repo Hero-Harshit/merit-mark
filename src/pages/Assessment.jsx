@@ -391,7 +391,7 @@ const AssessmentSession = ({ subject, questions }) => {
               <ul style={styles.rulesList}>
                 <li>10 easy (2 marks each = 20), 10 medium (3 marks each = 30), and 10 hard (5 marks each = 50). Total: 100 marks.</li>
                 <li>No negative marking. Auto-submits when the timer hits 00:00.</li>
-                <li>Free to take. Pass with 50% (50 / 100) or higher to download your certificate.</li>
+                <li>Pass with 50% (50 / 100) or higher to earn your Certificate of Merit.</li>
               </ul>
 
               <div style={styles.legendRow}>

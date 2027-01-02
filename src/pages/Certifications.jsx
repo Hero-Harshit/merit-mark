@@ -25,7 +25,7 @@ const Certifications = () => {
       <div style={styles.header}>
         <h1 style={styles.title}>Tests</h1>
         <p style={styles.subtitle}>
-          12 free tests. 30 questions, 30 minutes each. Pass mark: 50%.
+          12 core domains. 30 questions, 30 minutes each.
         </p>
       </div>
 

@@ -46,29 +46,6 @@ export const networksStudyGuide = {
             '**TCP** is connection-oriented and reliable (in-order delivery, retransmits). **UDP** is lightweight and connectionless (lower overhead for DNS, gaming, streaming, and QUIC).',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Everyday Network Debugging Commands',
-          code: `# Resolve DNS A and AAAA records
-dig example.com A
-dig example.com AAAA +short
-
-# Inspect HTTP response headers quickly
-curl -I https://example.com
-
-# Trace router hops using incrementing TTL
-traceroute example.com`,
-          note: '`dig +short` prints only the resolved IP, and `curl -I` sends a lightweight HEAD request to check status and caching.',
-        },
-        {
-          title: 'Quick HTTP Status Code Families',
-          code: `2xx  Success      -> 200 OK, 201 Created, 204 No Content
-3xx  Redirect     -> 301 Permanent, 304 Not Modified
-4xx  Client Error -> 400 Bad Req, 401 Unauth, 404 Not Found
-5xx  Server Error -> 500 Internal, 502 Bad Gateway, 503 Down`,
-          note: '`401` means unauthenticated (who are you?); `403` means authenticated but forbidden (no permission).',
-        },
-      ],
       bestPractices: [
         'Layer-2 switches forward using MAC addresses; Layer-3 routers forward using IP prefixes.',
         'Use `GET` for safe reads, `PUT`/`DELETE` for idempotent changes, and `POST` for creates.',
@@ -112,33 +89,6 @@ traceroute example.com`,
           term: 'Hybrid Cryptography in TLS',
           description:
             'TLS uses asymmetric key exchange (like ECDHE) to authenticate and agree on a shared secret, then switches to fast symmetric encryption (like AES-GCM) for actual traffic.',
-        },
-      ],
-      codeExamples: [
-        {
-          title: 'Fast IPv4 CIDR Cheat Sheet',
-          code: `Prefix  Host Bits  Total IPs  Usable Hosts
-/24     8          256        254
-/25     7          128        126
-/26     6          64         62
-/27     5          32         30
-/28     4          16         14
-/30     2          4          2  (point-to-point)`,
-          note: 'Double-check `/26`: `32 - 26 = 6` host bits -> `64 - 2 = 62` usable host addresses.',
-        },
-        {
-          title: 'TCP Handshake & Close Sequence',
-          code: `Open connection (3-way handshake):
-  Client  --- SYN ----------->  Server
-  Client  <-- SYN-ACK --------  Server
-  Client  --- ACK ----------->  Server
-
-Graceful close (4-way):
-  Client  --- FIN ----------->  Server
-  Client  <-- ACK ------------  Server
-  Client  <-- FIN ------------  Server
-  Client  --- ACK (TIME_WAIT)>  Server`,
-          note: 'TCP closes each direction independently, allowing half-closed connections while data finishes draining.',
         },
       ],
       bestPractices: [
@@ -186,33 +136,6 @@ Graceful close (4-way):
             '**ECDHE** guarantees past TLS captures stay safe even if the long-term server key leaks later. **Anycast** lets CDNs advertise one IP globally so BGP picks the nearest edge.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Bandwidth-Delay Product (BDP) Example',
-          code: `Link bandwidth = 100 Mbps = 100,000,000 bits/sec
-Round-trip time = 80 ms   = 0.08 sec
-
-BDP = 100,000,000 * 0.08
-    = 8,000,000 bits
-    = 1,000,000 bytes (1 MB)
-
-Without Window Scaling (64 KB max),
-the sender stalls waiting for ACKs on high-latency links.`,
-          note: 'Dividing bits by 8 converts throughput into bytes to size TCP send/receive buffers accurately.',
-        },
-        {
-          title: 'Longest Prefix Match Lookup',
-          code: `Routing table:
-  10.0.0.0/8     -> Gateway A
-  10.20.0.0/16   -> Gateway B
-  10.20.30.0/24  -> Gateway C
-
-Destination: 10.20.30.42
-Matches all three, picks 10.20.30.0/24 (Gateway C)
-because /24 is the longest (most specific) prefix.`,
-          note: 'Prefix order in config does not matter; routers always choose the longest matching bit mask.',
-        },
-      ],
       bestPractices: [
         'Use full-duplex switched Ethernet so dedicated send/receive lanes avoid CSMA/CD collisions.',
         'Enable IPv6 Path MTU discovery (allow ICMPv6 Packet Too Big) since IPv6 routers never fragment.',
@@ -224,52 +147,42 @@ because /24 is the longest (most specific) prefix.`,
   quickReference: [
     {
       item: 'Default ports',
-      syntax: 'SSH 22 | DNS 53 | HTTP 80 | HTTPS 443',
       description: 'Well-known TCP/UDP ports for common network services.',
     },
     {
       item: 'IP sizes',
-      syntax: 'IPv4: 32-bit | IPv6: 128-bit',
       description: 'Address widths separating legacy IPv4 from modern IPv6.',
     },
     {
       item: 'DNS records',
-      syntax: 'A (IPv4) | AAAA (IPv6) | MX | TXT',
       description: 'Maps hostnames to addresses, mail servers, and text records.',
     },
     {
       item: 'CIDR hosts',
-      syntax: 'Usable = 2^(32 - prefix) - 2',
       description: 'Subtracts network and broadcast addresses in IPv4.',
     },
     {
       item: 'TCP handshake',
-      syntax: 'SYN -> SYN-ACK -> ACK',
       description: 'Three-step setup establishing reliable full-duplex TCP.',
     },
     {
       item: 'HTTP idempotency',
-      syntax: 'GET, PUT, DELETE (yes) | POST (no)',
       description: 'Repeating idempotent calls yields the same intended state.',
     },
     {
       item: 'HTTP/3 / QUIC',
-      syntax: 'Multiplexed streams over UDP + TLS 1.3',
       description: 'Eliminates TCP head-of-line blocking across streams.',
     },
     {
       item: 'TIME_WAIT',
-      syntax: 'Duration = 2 * MSL',
       description: 'Prevents delayed old packets from corrupting reused ports.',
     },
     {
       item: 'Routing match',
-      syntax: 'Longest Prefix Match (e.g., /24 > /16)',
       description: 'Selects the most specific matching route entry.',
     },
     {
       item: 'BDP formula',
-      syntax: 'Bandwidth (bytes/s) * RTT (seconds)',
       description: 'Minimum window size needed to saturate a network link.',
     },
   ],

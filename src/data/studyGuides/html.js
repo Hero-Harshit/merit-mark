@@ -41,65 +41,6 @@ export const htmlStudyGuide = {
             'Void elements such as <meta>, <link>, <img>, <br>, <hr>, and <input> cannot contain child nodes and never have closing tags.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Semantic Document Skeleton',
-          code: `<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0"
-    />
-    <title>My First Study Page</title>
-  </head>
-  <body>
-    <header>
-      <nav aria-label="Primary">
-        <a href="#overview">Overview</a>
-        <a href="#notes">Notes</a>
-      </nav>
-    </header>
-    <main id="overview">
-      <article>
-        <h1>Semantic HTML Basics</h1>
-        <p>Clear tags help both users and browsers.</p>
-      </article>
-    </main>
-    <footer>
-      <p>Built with clean HTML.</p>
-    </footer>
-  </body>
-</html>`,
-          note: 'Only one visible <main> landmark should be active at a time, and <nav> elements benefit from an aria-label when multiple navigation regions exist.',
-        },
-        {
-          title: 'Accessible Figures & Safe External Links',
-          code: `<figure>
-  <img
-    src="/diagrams/dom-tree.png"
-    alt="Tree diagram of html, head, and body nodes"
-    width="720"
-    height="400"
-  />
-  <figcaption>Figure 1: HTML5 DOM hierarchy.</figcaption>
-</figure>
-
-<p>
-  Read the
-  <a
-    href="https://html.spec.whatwg.org/"
-    target="_blank"
-    rel="noopener noreferrer"
-  >
-    WHATWG HTML Standard
-  </a>
-  for element rules.
-</p>`,
-          note: 'Provide descriptive alt text for informative images, alt="" for purely decorative graphics, and explicit width/height attributes to prevent cumulative layout shift.',
-        },
-      ],
       bestPractices: [
         'Use <button type="button"> for in-page actions and <a href="..."> exclusively for navigation.',
         'Include a <meta name="viewport" content="width=device-width, initial-scale=1.0"> tag so mobile viewports render at CSS pixel scale.',
@@ -138,75 +79,6 @@ export const htmlStudyGuide = {
           term: 'Responsive Images (<picture>, srcset, sizes)',
           description:
             'srcset lets browsers choose the best resolution candidate while <picture> with <source media="..."> enables art direction and modern format fallbacks (AVIF/WebP).',
-        },
-      ],
-      codeExamples: [
-        {
-          title: 'Validated Form with Fieldset & Autocomplete',
-          code: `<form action="/submit-registration" method="post">
-  <fieldset>
-    <legend>Candidate Details</legend>
-
-    <label for="candidate-name">Full Name</label>
-    <input
-      id="candidate-name"
-      name="fullName"
-      type="text"
-      required
-      minlength="2"
-      autocomplete="name"
-    />
-
-    <label for="candidate-email">Email Address</label>
-    <input
-      id="candidate-email"
-      name="email"
-      type="email"
-      required
-      autocomplete="email"
-    />
-  </fieldset>
-
-  <button type="submit">Continue</button>
-</form>`,
-          note: 'Adding novalidate on <form> suppresses native browser popups when a custom accessible validation summary is rendered via JavaScript.',
-        },
-        {
-          title: 'Accessible Data Table & Art-Directed Picture',
-          code: `<table>
-  <caption>Module Weighting Breakdown</caption>
-  <thead>
-    <tr>
-      <th scope="col">Tier</th>
-      <th scope="col">Questions</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th scope="row">Foundation</th>
-      <td>10</td>
-    </tr>
-    <tr>
-      <th scope="row">Advanced</th>
-      <td>10</td>
-    </tr>
-  </tbody>
-</table>
-
-<picture>
-  <source
-    srcset="hero-wide.avif"
-    type="image/avif"
-    media="(min-width: 768px)"
-  />
-  <img
-    src="hero-compact.jpg"
-    alt="Student studying at desk"
-    loading="lazy"
-    decoding="async"
-  />
-</picture>`,
-          note: 'The <img> inside <picture> is mandatory; it provides the fallback source and carries the alt text and layout attributes.',
         },
       ],
       bestPractices: [
@@ -249,39 +121,6 @@ export const htmlStudyGuide = {
             'Content inside <template> is parsed into an inert DocumentFragment until cloned. Placing <template shadowrootmode="open"> inside a host attaches an encapsulated shadow tree during initial HTML parsing.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Native Modal Dialog & Live Status Region',
-          code: `<div id="status-banner" role="status" aria-live="polite"></div>
-
-<dialog id="confirm-dialog" aria-labelledby="dialog-title">
-  <h2 id="dialog-title">Confirm Final Submission</h2>
-  <p>Once submitted, responses cannot be modified.</p>
-  <form method="dialog">
-    <button value="cancel">Return</button>
-    <button value="confirm">Submit</button>
-  </form>
-</dialog>`,
-          note: 'A <form method="dialog"> inside <dialog> closes the dialog automatically on submit and assigns the clicked button value to dialog.returnValue.',
-        },
-        {
-          title: 'Critical Rendering Path Script & Sandbox Attributes',
-          code: `<head>
-  <link rel="canonical" href="https://example.org/html" />
-  <script src="/scripts/analytics.js" async></script>
-  <script src="/scripts/app-init.js" defer></script>
-  <script type="module" src="/scripts/main.mjs"></script>
-</head>
-
-<iframe
-  title="Isolated Code Preview"
-  src="https://sandbox.example.org/embed"
-  sandbox="allow-scripts"
-  loading="lazy"
-></iframe>`,
-          note: 'Never combine allow-scripts and allow-same-origin in an untrusted iframe sandbox attribute, as the embedded page could then remove its own sandbox restriction.',
-        },
-      ],
       bestPractices: [
         'Use aria-labelledby when visible heading text already names a region or dialog, avoiding duplicate aria-label strings.',
         'Keep <script defer> for DOM-dependent classic scripts so HTML parsing finishes without blocking first paint.',
@@ -293,52 +132,42 @@ export const htmlStudyGuide = {
   quickReference: [
     {
       item: '<!DOCTYPE html>',
-      syntax: '<!DOCTYPE html>',
       description: 'Triggers HTML5 standards rendering mode at the top of the document.',
     },
     {
       item: '<main>',
-      syntax: '<main>...</main>',
       description: 'Marks the primary unique content landmark of the document body.',
     },
     {
       item: '<label for>',
-      syntax: '<label for="id">Text</label>',
       description: 'Binds an accessible caption to a form control with a matching id.',
     },
     {
       item: '<th scope>',
-      syntax: '<th scope="col|row">',
       description: 'Associates a table header cell with its column or row data cells.',
     },
     {
       item: '<picture>',
-      syntax: '<picture><source ... /><img ... /></picture>',
       description: 'Provides responsive art direction and next-gen image format fallbacks.',
     },
     {
       item: '<dialog>',
-      syntax: 'dialog.showModal()',
       description: 'Renders a native top-layer modal with Escape dismissal and focus trapping.',
     },
     {
       item: 'inert',
-      syntax: '<div inert>...</div>',
       description: 'Excludes a subtree from focus, clicks, and the accessibility tree.',
     },
     {
       item: 'aria-live',
-      syntax: 'aria-live="polite|assertive"',
       description: 'Controls how screen readers announce dynamic DOM text updates.',
     },
     {
       item: '<script defer>',
-      syntax: '<script src="..." defer></script>',
       description: 'Downloads non-blocking and executes in order before DOMContentLoaded.',
     },
     {
       item: '<template>',
-      syntax: '<template id="tpl">...</template>',
       description: 'Holds inert reusable DOM fragments until cloned via JavaScript.',
     },
   ],

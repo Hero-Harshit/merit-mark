@@ -450,9 +450,16 @@ const runTests = async () => {
 
       const homeFooterText = await page.locator('footer').innerText();
       assert.ok(homeFooterText.includes('© 2027 Pages4Dev'), 'Footer missing "© 2027 Pages4Dev"');
-      assert.ok(homeFooterText.includes('50%'), 'Footer missing "50%" pass mark copy');
+      assert.ok(
+        homeFooterText.includes('The Global Standard for Tech Skills.'),
+        'Footer missing tagline "The Global Standard for Tech Skills."'
+      );
+      assert.ok(
+        homeFooterText.includes('The only webpages developers need.'),
+        'Footer missing tagline "The only webpages developers need."'
+      );
       assert.ok(homeFooterText.includes('Verify'), 'Footer missing "Verify" link');
-      assert.equal(await page.title(), 'Pages4Dev | Free Tech Tests & Certificates');
+      assert.equal(await page.title(), 'Pages4Dev | The Global Standard for Tech Skills');
 
       // Click subtle Footer Verify link
       await page.getByTestId('footer-verify-link').click();
@@ -496,7 +503,7 @@ const runTests = async () => {
         await content.waitFor({ state: 'visible' });
         const guideText = await content.innerText();
         assert.ok(guideText.includes('Free Resources'), `${id} guide missing Free Resources label`);
-        assert.ok(guideText.includes('50%'), `${id} guide missing 50% pass mark`);
+        assert.ok(!/pass mark/i.test(guideText), `${id} guide should not show pass mark clutter`);
         const subjMeta = subjects.find((s) => s.id === id);
         assert.equal(await page.title(), `${subjMeta.name} Study Guide | Pages4Dev`);
         await assertPageClean(page, `Resources ${id} (1440x900)`);
@@ -504,6 +511,32 @@ const runTests = async () => {
 
       await page.locator('button', { hasText: 'Collapse all' }).click();
       await page.locator('button', { hasText: 'Expand all' }).click();
+      await page.locator('#section-quick-ref').waitFor({ state: 'visible' });
+
+      // Test 3-section switcher: Quickies | Books | Videos & Tutorials + tab persistence across subjects
+      assert.equal(
+        (await page.getByTestId('section-tab-videos').innerText()).replace(/\s+/g, ' ').trim(),
+        'Videos & Tutorials 4'
+      );
+      await page.getByTestId('section-tab-books').click();
+      await page.waitForURL((url) => url.pathname === '/resources/cloud' && url.search === '?tab=books');
+      await page.getByTestId('resources-books-cloud').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('[data-testid^="book-card-"]').count(), 4);
+      await assertPageClean(page, 'Resources cloud books (1440x900)');
+
+      await page.getByTestId('resource-tab-python').click();
+      await page.waitForURL((url) => url.pathname === '/resources/python' && url.search === '?tab=books');
+      await page.getByTestId('resources-books-python').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('[data-testid^="book-card-"]').count(), 4);
+
+      await page.getByTestId('section-tab-videos').click();
+      await page.waitForURL((url) => url.pathname === '/resources/python' && url.search === '?tab=videos');
+      await page.getByTestId('resources-videos-python').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('[data-testid^="video-card-"]').count(), 4);
+      await assertPageClean(page, 'Resources python videos (1440x900)');
+
+      await page.getByTestId('section-tab-quickies').click();
+      await page.waitForURL((url) => url.pathname === '/resources/python' && url.search === '');
       await page.locator('#section-quick-ref').waitFor({ state: 'visible' });
 
       // Sticky navbar and flush resources subnav on desktop scroll
@@ -620,6 +653,12 @@ const runTests = async () => {
       await mobilePage.getByTestId('resource-tab-react').click();
       await mobilePage.getByTestId('resource-content-react').waitFor({ state: 'visible' });
       await assertPageClean(mobilePage, 'Resources react (mobile 375x812)');
+      await mobilePage.getByTestId('section-tab-books').click();
+      await mobilePage.getByTestId('resources-books-react').waitFor({ state: 'visible' });
+      await assertPageClean(mobilePage, 'Resources react books (mobile 375x812)');
+      await mobilePage.getByTestId('section-tab-videos').click();
+      await mobilePage.getByTestId('resources-videos-react').waitFor({ state: 'visible' });
+      await assertPageClean(mobilePage, 'Resources react videos (mobile 375x812)');
 
       // Mobile briefing: required Full name input must appear above Start test button
       await mobilePage.goto(`${baseUrl}/assessment/python`, { waitUntil: 'load' });

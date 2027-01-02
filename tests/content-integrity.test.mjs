@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { SUBJECT_IDS, subjects, getSubjectById } from '../src/data/subjects.js';
 import { QUESTIONS_BY_SUBJECT, getQuestionsForSubject } from '../src/data/questions/index.js';
 import { STUDY_GUIDES_BY_SUBJECT, getStudyGuide } from '../src/data/studyGuides/index.js';
+import { BOOKS_BY_SUBJECT, getBooksForSubject } from '../src/data/resources/books.js';
+import { VIDEOS_BY_SUBJECT, getVideosForSubject } from '../src/data/resources/videos.js';
 import { PASS_RATIO, isPassing, calculateGrade, evaluateAttempt } from '../src/utils/grading.js';
 import {
   generateCredentialId,
@@ -256,7 +258,7 @@ test('Question Banks: 12 subjects x 30 questions (360 total), strict 10/10/10 ti
   assert.equal(getQuestionsForSubject('nonexistent'), null);
 });
 
-test('Study Guides: barrel index and all 12 study guides have complete modules, examples, and quick reference', () => {
+test('Study Guides: barrel index and all 12 study guides have complete theory-only modules and quick reference', () => {
   assert.deepEqual(Object.keys(STUDY_GUIDES_BY_SUBJECT).sort(), [...SUBJECT_IDS].sort());
   assert.equal(getStudyGuide('unknown'), null);
   assert.equal(getStudyGuide(''), null);
@@ -284,15 +286,17 @@ test('Study Guides: barrel index and all 12 study guides have complete modules, 
       for (const concept of mod.keyConcepts) {
         assert.ok(concept.term?.trim() && concept.description?.trim());
       }
-      assert.ok(Array.isArray(mod.codeExamples) && mod.codeExamples.length >= 1);
-      for (const example of mod.codeExamples) {
-        assert.ok(example.title?.trim() && example.code?.trim());
-      }
+      assert.equal(
+        mod.codeExamples,
+        undefined,
+        `${subjectId} ${mod.id} should not contain codeExamples`
+      );
     }
 
     assert.ok(Array.isArray(guide.quickReference) && guide.quickReference.length >= 5);
     for (const row of guide.quickReference) {
-      assert.ok(row.item?.trim() && row.syntax?.trim() && row.description?.trim());
+      assert.ok(row.item?.trim() && row.description?.trim());
+      assert.equal(row.syntax, undefined, `${subjectId} quickReference should not contain syntax`);
     }
   }
 });
@@ -664,4 +668,47 @@ test('SEO, Open Graph, robots.txt, sitemap.xml, and Footer Verify link', () => {
 
   const footerSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/Footer.jsx'), 'utf8');
   assert.ok(footerSrc.includes('to="/verify"'), 'Footer.jsx must include subtle Verify link');
+});
+
+test('Curated Books & YouTube Videos: all 12 subjects have 4 authentic books and 4 verified videos', () => {
+  assert.deepEqual(Object.keys(BOOKS_BY_SUBJECT).sort(), [...SUBJECT_IDS].sort());
+  assert.deepEqual(Object.keys(VIDEOS_BY_SUBJECT).sort(), [...SUBJECT_IDS].sort());
+  assert.deepEqual(getBooksForSubject('unknown'), []);
+  assert.deepEqual(getVideosForSubject('unknown'), []);
+
+  for (const id of SUBJECT_IDS) {
+    const books = getBooksForSubject(id);
+    assert.equal(books.length, 4, `${id} must have 4 curated books`);
+    const bookIds = new Set();
+    for (const book of books) {
+      assert.ok(book.id && !bookIds.has(book.id), `${id} duplicate or missing book id`);
+      bookIds.add(book.id);
+      assert.ok(book.title?.trim() && book.author?.trim() && book.edition?.trim());
+      assert.ok(book.access?.trim() && book.level?.trim() && book.summary?.trim() && book.ctaLabel?.trim());
+      assert.match(book.url, /^https:\/\/.+/, `${id} book ${book.id} must use https URL`);
+      assert.match(book.spineColor, /^#[0-9a-fA-F]{6}$/, `${id} book ${book.id} invalid spineColor`);
+    }
+
+    const videos = getVideosForSubject(id);
+    assert.equal(videos.length, 4, `${id} must have 4 curated YouTube videos`);
+    const videoIds = new Set();
+    for (const video of videos) {
+      assert.ok(video.id && !videoIds.has(video.id), `${id} duplicate or missing video id`);
+      videoIds.add(video.id);
+      assert.match(video.videoId, /^[A-Za-z0-9_-]{11}$/, `${id} invalid YouTube videoId: ${video.videoId}`);
+      assert.equal(
+        video.url,
+        `https://www.youtube.com/watch?v=${video.videoId}`,
+        `${id} video ${video.id} URL must match videoId`
+      );
+      assert.ok(
+        video.title?.trim() &&
+          video.creator?.trim() &&
+          video.duration?.trim() &&
+          video.format?.trim() &&
+          video.level?.trim() &&
+          video.summary?.trim()
+      );
+    }
+  }
 });

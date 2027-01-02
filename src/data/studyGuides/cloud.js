@@ -46,27 +46,6 @@ export const cloudStudyGuide = {
             '**IAM** (Identity and Access Management) governs who can touch which resources. **Hybrid cloud** links on-premises servers with public cloud platforms.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Multi-AZ Architecture Sketch',
-          code: `Users -> CDN (Edge Cache) -> Load Balancer
-                                /          \\
-                       [AZ-1 App VM]    [AZ-2 App VM]
-                                \\          /
-                           Primary DB -> Standby Replica`,
-          note: 'Spreading app nodes and DB replicas across two AZs removes single-data-center points of failure.',
-        },
-        {
-          title: 'Quick Storage Picker',
-          code: `Use Case                       Best Fit
------------------------------  ----------------
-Images, videos, static sites   Object Storage
-PostgreSQL / MySQL VM disk     Block Storage
-Shared Linux app uploads       File Storage
-Hot session / cache lookups    In-memory Store`,
-          note: 'Picking the wrong storage layer (like running SQL directly on object storage) destroys latency.',
-        },
-      ],
       bestPractices: [
         'Run production apps across at least two Availability Zones for high availability.',
         'Serve static assets (images, JS/CSS bundles) through a CDN to cut latency and origin load.',
@@ -110,36 +89,6 @@ Hot session / cache lookups    In-memory Store`,
           term: 'RTO vs RPO & Cold Starts',
           description:
             '**RTO** is maximum acceptable downtime. **RPO** is maximum acceptable data loss (in time). Serverless **cold starts** happen when initializing a fresh runtime after idle periods.',
-        },
-      ],
-      codeExamples: [
-        {
-          title: 'Minimal Multi-Stage Containerfile',
-          code: `FROM node:22-alpine AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY . .
-RUN npm run build
-
-FROM nginx:1.27-alpine
-COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80`,
-          note: 'Multi-stage builds keep dev tools out of the final image, cutting size, attack surface, and cold-start time.',
-        },
-        {
-          title: 'Scoped Least-Privilege IAM Policy',
-          code: `{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Action": ["s3:GetObject"],
-      "Resource": "arn:aws:s3:::app-assets/public/*"
-    }
-  ]
-}`,
-          note: 'Restricting both the action (`s3:GetObject`) and resource prefix prevents accidental writes or reads across other buckets.',
         },
       ],
       bestPractices: [
@@ -187,36 +136,6 @@ EXPOSE 80`,
             'Decouple stateless app servers from stateful DBs so nodes are freely replaceable. Prefer short-lived **OIDC workload tokens** over long-lived static API keys.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Exponential Backoff with Full Jitter',
-          code: `function backoffDelayMs(attempt, baseMs = 200, capMs = 8000) {
-  const maxDelay = Math.min(capMs, baseMs * 2 ** attempt);
-  // Randomize between 0 and maxDelay to stop retry waves
-  return Math.floor(Math.random() * maxDelay);
-}
-
-// attempt 0 -> 0..200ms
-// attempt 1 -> 0..400ms
-// attempt 2 -> 0..800ms`,
-          note: 'Jitter prevents thousands of clients from slamming a recovering backend at the exact same second.',
-        },
-        {
-          title: 'Circuit Breaker State Machine',
-          code: `CLOSED (normal traffic)
-   |
-   | failure rate > threshold
-   v
-OPEN (fail fast locally; protect dependency)
-   |
-   | cooldown timer expires
-   v
-HALF-OPEN (send limited probe requests)
-   |-> success: back to CLOSED
-   |-> failure: back to OPEN`,
-          note: 'Failing fast prevents thread pools from piling up behind a slow or unreachable downstream service.',
-        },
-      ],
       bestPractices: [
         'Configure multipart upload cleanup rules on object buckets so aborted uploads do not accumulate.',
         'Treat application servers as immutable and stateless; keep persistent data in managed DBs/buckets.',
@@ -228,52 +147,42 @@ HALF-OPEN (send limited probe requests)
   quickReference: [
     {
       item: 'IaaS / PaaS / SaaS',
-      syntax: 'VMs -> Managed Runtime -> Full App',
       description: 'Levels of cloud control vs provider-managed operations.',
     },
     {
       item: 'Availability Zone',
-      syntax: 'Isolated DC within a Region',
       description: 'Multi-AZ deployment survives single-facility outages.',
     },
     {
       item: 'Least Privilege',
-      syntax: 'Minimal actions on scoped resources',
       description: 'Reduces blast radius if an identity is compromised.',
     },
     {
       item: 'Private subnet',
-      syntax: 'No direct Internet Gateway route',
       description: 'Keeps databases unreachable from unsolicited public traffic.',
     },
     {
       item: 'Blue-Green',
-      syntax: 'Switch router from v1 -> v2',
       description: 'Enables near-zero downtime releases and instant rollback.',
     },
     {
       item: 'RTO / RPO',
-      syntax: 'Downtime limit / Data loss limit',
       description: 'Core disaster recovery objectives measured in time.',
     },
     {
       item: 'CAP Theorem',
-      syntax: 'Partition -> Choose C or A',
       description: 'Distributed trade-off between consistency and availability.',
     },
     {
       item: 'Quorum size',
-      syntax: 'floor(N / 2) + 1 nodes',
       description: 'Majority required to prevent split-brain (5 nodes -> 3).',
     },
     {
       item: 'Backoff + jitter',
-      syntax: 'rand(0, min(cap, base * 2^n))',
       description: 'Smooths retries to prevent thundering-herd outages.',
     },
     {
       item: 'OIDC identity',
-      syntax: 'Short-lived federated tokens',
       description: 'Safer replacement for long-lived static access keys.',
     },
   ],

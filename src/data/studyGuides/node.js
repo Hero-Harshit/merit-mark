@@ -46,49 +46,6 @@ export const nodeStudyGuide = {
             'Synchronous `fs.*Sync` functions block the entire single JS thread until disk I/O finishes, stalling all concurrent requests. Server handlers should use `node:fs/promises` (`readFile`, `writeFile`, `stat`) or streams for large files.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Safe ESM Path Resolution & Async File Reading',
-          code: `import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const currentDir = path.dirname(
-  fileURLToPath(import.meta.url)
-);
-const configPath = path.resolve(
-  currentDir,
-  '..',
-  'config',
-  'settings.json'
-);
-
-export async function loadSettings() {
-  const raw = await readFile(configPath, 'utf8');
-  return JSON.parse(raw);
-}`,
-          note: 'Using `fileURLToPath(import.meta.url)` resolves paths relative to the module file rather than `process.cwd()`, regardless of where `node` was launched.',
-        },
-        {
-          title: 'Encoding and Inspecting Binary Buffers Safely',
-          code: `const payload = Buffer.from('Pages4Dev Verification', 'utf8');
-const base64Token = payload.toString('base64url');
-const decoded = Buffer.from(base64Token, 'base64url').toString(
-  'utf8'
-);
-
-const fixedHeader = Buffer.alloc(4); // Zero-filled 4 bytes
-fixedHeader.writeUInt16BE(200, 0);
-fixedHeader.writeUInt16BE(payload.byteLength, 2);
-
-console.log({
-  base64Token,
-  decoded,
-  headerHex: fixedHeader.toString('hex'),
-});`,
-          note: '`Buffer.alloc` guarantees zeroed bytes so residual memory cannot leak into serialized network packets.',
-        },
-      ],
       bestPractices: [
         'Use the `node:` specifier prefix for all Node.js core module imports.',
         'Avoid `fs.*Sync` calls inside request lifecycles; reserve synchronous APIs strictly for one-time CLI startup scripts.',
@@ -132,51 +89,6 @@ console.log({
           term: 'Graceful Shutdown on SIGTERM / SIGINT',
           description:
             'Container orchestrators send `SIGTERM` before forcing termination. A graceful handler stops accepting new connections via `server.close()`, waits for in-flight requests and database pools to finish, and exits cleanly within a bounded timeout.',
-        },
-      ],
-      codeExamples: [
-        {
-          title: 'Backpressure-Safe Gzip Pipeline with node:stream/promises',
-          code: `import { createReadStream, createWriteStream } from 'node:fs';
-import { pipeline } from 'node:stream/promises';
-import { createGzip } from 'node:zlib';
-
-export async function compressFile(src, dest) {
-  await pipeline(
-    createReadStream(src),
-    createGzip(),
-    createWriteStream(dest)
-  );
-}`,
-          note: '`pipeline` automatically destroys upstream and downstream streams if any stage errors, avoiding leaked file descriptors.',
-        },
-        {
-          title: 'Minimal HTTP JSON Endpoint with Graceful Shutdown',
-          code: `import http from 'node:http';
-
-const server = http.createServer((req, res) => {
-  if (req.method === 'GET' && req.url === '/health') {
-    const body = JSON.stringify({
-      status: 'ok',
-      uptime: process.uptime(),
-    });
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(body);
-    return;
-  }
-
-  res.writeHead(404, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ error: 'Not Found' }));
-});
-
-server.listen(3000);
-
-process.on('SIGTERM', () => {
-  server.close(() => {
-    process.exitCode = 0;
-  });
-});`,
-          note: '`server.close()` stops accepting new TCP connections while allowing active HTTP responses to finish before the callback runs.',
         },
       ],
       bestPractices: [
@@ -224,44 +136,6 @@ process.on('SIGTERM', () => {
             'Joining untrusted URL paths with a base directory without verifying canonical boundaries allows `../` traversal outside the root; always resolve paths and verify `resolved.startsWith(rootDir + path.sep)`. Monitor loop saturation in production using `perf_hooks.monitorEventLoopDelay`.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Scheduling Order: nextTick, Promise Microtasks, Timers & setImmediate',
-          code: `import { readFile } from 'node:fs';
-
-readFile(import.meta.filename, () => {
-  // Inside I/O: setImmediate runs before setTimeout(0)
-  setTimeout(() => console.log('4: setTimeout'), 0);
-  setImmediate(() => console.log('3: setImmediate'));
-  Promise.resolve().then(() => console.log('2: Promise'));
-  process.nextTick(() => console.log('1: nextTick'));
-});`,
-          note: 'Inside an I/O callback, `nextTick` runs first, then Promise microtasks, then `setImmediate` (Check phase directly follows Poll), and finally `setTimeout` on the next loop turn.',
-        },
-        {
-          title: 'Request Correlation with AsyncLocalStorage & Safe Path Resolution',
-          code: `import { AsyncLocalStorage } from 'node:async_hooks';
-import path from 'node:path';
-
-const requestContext = new AsyncLocalStorage();
-
-function resolveSafeAsset(publicRoot, userRelativePath) {
-  const root = path.resolve(publicRoot);
-  const target = path.resolve(root, userRelativePath);
-  if (target !== root && !target.startsWith(root + path.sep)) {
-    throw new Error('Path escapes public root directory');
-  }
-  return target;
-}
-
-requestContext.run({ traceId: 'req-9042' }, async () => {
-  await Promise.resolve();
-  const { traceId } = requestContext.getStore();
-  console.log(traceId, resolveSafeAsset('./assets', 'guide.json'));
-});`,
-          note: 'Checking `target.startsWith(root + path.sep)` stops directory traversal prefixes like `/assets-private` that would otherwise match a naive prefix check.',
-        },
-      ],
       bestPractices: [
         'Offload CPU-intensive loops, cryptography, or heavy JSON/data parsing to `worker_threads` so the main event loop remains responsive.',
         'Prefer `setImmediate()` over recursive `process.nextTick()` when deferring work across event loop turns without starving I/O.',
@@ -273,52 +147,42 @@ requestContext.run({ traceId: 'req-9042' }, async () => {
   quickReference: [
     {
       item: 'node: Specifier',
-      syntax: "import fs from 'node:fs/promises';",
       description: 'Explicitly resolves Node.js built-in core modules without package shadowing.',
     },
     {
       item: 'ESM Module Directory',
-      syntax: 'path.dirname(fileURLToPath(import.meta.url))',
       description: 'Replaces CommonJS `__dirname` inside ES Module files.',
     },
     {
       item: 'Buffer Allocation',
-      syntax: "Buffer.alloc(16) / Buffer.from('abc', 'utf8')",
       description: 'Creates zero-initialized binary memory or encodes UTF-8/hex/base64 payloads.',
     },
     {
       item: 'EventEmitter Error Safety',
-      syntax: "emitter.on('error', (err) => handle(err))",
       description: 'Prevents uncaught exception crashes when an emitter signals an error event.',
     },
     {
       item: 'stream.pipeline',
-      syntax: 'await pipeline(src, transform, dest)',
       description: 'Composes streams with automatic backpressure management and cleanup on errors.',
     },
     {
       item: 'process.nextTick',
-      syntax: 'process.nextTick(() => callback())',
       description: 'Runs callback before microtasks and before the event loop advances to the next phase.',
     },
     {
       item: 'setImmediate',
-      syntax: 'setImmediate(() => callback())',
       description: 'Executes in the `libuv` Check phase immediately after the I/O Poll phase.',
     },
     {
       item: 'AsyncLocalStorage',
-      syntax: 'als.run(store, () => handler())',
       description: 'Preserves per-request asynchronous context across awaits and callbacks.',
     },
     {
       item: 'worker_threads',
-      syntax: "new Worker(new URL('./worker.js', import.meta.url))",
       description: 'Executes CPU-bound JavaScript in parallel threads without blocking HTTP I/O.',
     },
     {
       item: 'crypto.timingSafeEqual',
-      syntax: 'crypto.timingSafeEqual(bufA, bufB)',
       description: 'Compares equal-length secret buffers in constant time to resist timing attacks.',
     },
   ],

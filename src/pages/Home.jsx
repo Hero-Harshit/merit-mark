@@ -6,21 +6,21 @@ import SubjectCard from '../components/SubjectCard';
 import { subjects } from '../data/subjects';
 
 const Home = () => {
-  const steps = [
+  const pillars = [
     {
       num: '01',
-      title: 'Pick a subject',
-      text: 'Choose from 12 topics. Read the free resource first if you like.',
+      title: 'Curated Learning',
+      text: 'Concise Quickies, authentic books, and video tutorials across 12 core subjects.',
     },
     {
       num: '02',
-      title: 'Take the test',
-      text: '30 questions in 30 minutes (10 easy, 10 medium, 10 hard = 100 marks).',
+      title: 'Skill Assessments',
+      text: 'Structured 30-question evaluations built across three progressive tiers.',
     },
     {
       num: '03',
-      title: 'Get your certificate',
-      text: 'Score 50% or higher. Download your certificate as PDF.',
+      title: 'Verifiable Credentials',
+      text: 'Earn a Certificate of Merit with a permanent link anyone can verify.',
     },
   ];
 
@@ -30,29 +30,29 @@ const Home = () => {
       <section style={styles.heroSection}>
         <div className="portal-container hero-grid">
           <div style={styles.heroCopy}>
+            <div style={styles.heroKicker}>
+              The only webpages developers need.
+            </div>
             <h1 style={styles.heroTitle}>
-              Free tech tests.<br />
-              <span style={styles.heroTitleAccent}>Real certificates.</span>
+              The Global Standard<br />
+              <span style={styles.heroTitleAccent}>for Tech Skills.</span>
             </h1>
             <p style={styles.heroDesc}>
-              Test what you know in 12 subjects. Score 50% or higher to download your Certificate of Merit right away.
+              Curated guides, authentic books, video tutorials, and verifiable assessments across 12 core engineering domains.
             </p>
             <div style={styles.heroActions}>
-              <Link to="/assessments">
+              <Link to="/resources">
                 <Button variant="primary" size="lg">
-                  <span>Take a test</span>
+                  <span>Explore resources</span>
                   <ArrowRight size={17} />
                 </Button>
               </Link>
-              <Link to="/resources">
+              <Link to="/assessments">
                 <Button variant="secondary" size="lg">
-                  Free resources
+                  Take a test
                 </Button>
               </Link>
             </div>
-            <p style={styles.heroNote}>
-              Free for students. No account needed.
-            </p>
           </div>
 
           {/* Premium emerald & gold-foil certificate preview (A4 landscape 1920/1358) */}
@@ -87,7 +87,7 @@ const Home = () => {
       <section style={styles.subjectsSection}>
         <div className="portal-container">
           <div style={styles.sectionHead}>
-            <h2 style={styles.sectionTitle}>Pick a subject</h2>
+            <h2 style={styles.sectionTitle}>Explore subjects</h2>
             <Link to="/assessments" style={styles.viewAll} className="text-link-hover">
               All tests <ArrowRight size={15} />
             </Link>
@@ -101,16 +101,16 @@ const Home = () => {
         </div>
       </section>
 
-      {/* How it works */}
+      {/* Ecosystem Pillars */}
       <section style={styles.stepsSection}>
         <div className="portal-container">
-          <h2 style={styles.stepsHeading}>How it works</h2>
+          <h2 style={styles.stepsHeading}>Inside the ecosystem</h2>
           <div className="steps-row">
-            {steps.map((step) => (
-              <div key={step.num} style={styles.step}>
-                <span style={styles.stepNum}>{step.num}</span>
-                <h3 style={styles.stepTitle}>{step.title}</h3>
-                <p style={styles.stepText}>{step.text}</p>
+            {pillars.map((pillar) => (
+              <div key={pillar.num} style={styles.step}>
+                <span style={styles.stepNum}>{pillar.num}</span>
+                <h3 style={styles.stepTitle}>{pillar.title}</h3>
+                <p style={styles.stepText}>{pillar.text}</p>
               </div>
             ))}
           </div>
@@ -132,7 +132,14 @@ const styles = {
   heroCopy: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '1.25rem',
+    gap: '1.15rem',
+  },
+  heroKicker: {
+    fontSize: '0.82rem',
+    fontWeight: '700',
+    letterSpacing: '0.12em',
+    textTransform: 'uppercase',
+    color: 'var(--mm-accent)',
   },
   heroTitle: {
     fontFamily: 'var(--font-serif)',
@@ -156,10 +163,6 @@ const styles = {
     flexWrap: 'wrap',
     gap: '0.8rem',
     marginTop: '0.25rem',
-  },
-  heroNote: {
-    fontSize: '0.86rem',
-    color: 'var(--ink-muted)',
   },
   subjectsSection: {
     padding: 'clamp(2.75rem, 5vw, 4rem) 0',

@@ -46,52 +46,6 @@ export const javascriptStudyGuide = {
             '`map` transforms every element into a new array of equal length, `filter` retains elements passing a predicate, and `reduce` folds elements into a single accumulated value. Unlike `sort`, `reverse`, and `splice`, these methods do not mutate the original array (modern ES2023 also adds `toSorted` and `toReversed`).',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Block Scope, Nullish Coalescing & Safe Object Cloning',
-          code: `const defaultConfig = { retries: 3, timeoutMs: 2500 };
-
-function buildRequestConfig(overrides = {}) {
-  const retries = overrides.retries ?? defaultConfig.retries;
-  const endpoint = overrides.endpoint?.trim() ?? '/api/status';
-
-  return {
-    ...defaultConfig,
-    ...overrides,
-    retries,
-    endpoint,
-  };
-}
-
-// Preserves 0 instead of falling back like || would
-const custom = buildRequestConfig({
-  retries: 0,
-  endpoint: '  /v1/health  ',
-});
-console.log(custom);
-// { retries: 0, timeoutMs: 2500, endpoint: '/v1/health' }`,
-          note: 'Using `??` (nullish coalescing) falls back only for `null` and `undefined`, preventing valid falsy numbers like `0` or empty strings from being overwritten.',
-        },
-        {
-          title: 'Transforming Collections with map, filter & reduce',
-          code: `const submissions = [
-  { id: 's1', score: 84, active: true },
-  { id: 's2', score: 42, active: true },
-  { id: 's3', score: 91, active: false },
-];
-
-const activePassingScores = submissions
-  .filter((item) => item.active && item.score > 50)
-  .map(({ id, score }) => ({ id, score }));
-
-const totalScore = activePassingScores.reduce(
-  (sum, item) => sum + item.score,
-  0
-);
-console.log({ activePassingScores, totalScore });`,
-          note: 'Chaining `filter`, `map`, and `reduce` keeps transformation pipelines readable and leaves the source `submissions` array untouched.',
-        },
-      ],
       bestPractices: [
         'Default to `const` for every binding and switch to `let` only when reassignment is genuinely required; avoid `var` in modern code.',
         'Use `===` (or `Object.is` for `NaN`/`-0` edge cases) to eliminate subtle type-coercion bugs.',
@@ -135,51 +89,6 @@ console.log({ activePassingScores, totalScore });`,
           term: 'ES Modules (ESM) Live Bindings',
           description:
             'ES Modules (`import` / `export`) are statically analyzable at parse time, execute in strict mode automatically, and expose live read-only bindings to exported values. Static structure enables bundlers to perform dead-code elimination (tree-shaking).',
-        },
-      ],
-      codeExamples: [
-        {
-          title: 'Closure-Based Rate Limiter & Explicit `this` Binding',
-          code: `function createCounter(initial = 0) {
-  let count = initial;
-  return {
-    increment(step = 1) {
-      count += step;
-      return count;
-    },
-    value() {
-      return count;
-    },
-  };
-}
-
-const tracker = createCounter(10);
-// Safe even when detached from the object
-const detachedRead = tracker.value;
-console.log(tracker.increment(5)); // 15
-console.log(detachedRead()); // 15 (closure keeps count)`,
-          note: 'Relying on closure variables rather than `this` inside factory objects makes returned methods safe even when destructured or passed as callbacks.',
-        },
-        {
-          title: 'Parallel Async Requests with Promise.allSettled',
-          code: `async function loadDashboard(fetchers) {
-  const calls = fetchers.map((fn) => fn());
-  const results = await Promise.allSettled(calls);
-
-  const data = [];
-  const errors = [];
-
-  for (const outcome of results) {
-    if (outcome.status === 'fulfilled') {
-      data.push(outcome.value);
-    } else {
-      errors.push(outcome.reason?.message ?? 'Request failed');
-    }
-  }
-
-  return { data, errors };
-}`,
-          note: 'Launching all promises concurrently and inspecting `Promise.allSettled` avoids sequential waterfall delays and allows partial success handling.',
         },
       ],
       bestPractices: [
@@ -227,46 +136,6 @@ console.log(detachedRead()); // 15 (closure keeps count)`,
             '`AbortController` produces an `AbortSignal` passed to `fetch`, event listeners, and custom async workflows. Calling `controller.abort()` rejects in-flight requests cleanly and removes registered listeners automatically when `{ signal }` is supplied to `addEventListener`.',
         },
       ],
-      codeExamples: [
-        {
-          title: 'Event Loop Priority: Sync vs Microtask vs Macrotask',
-          code: `console.log('1: sync start');
-
-setTimeout(() => console.log('4: macrotask timer'), 0);
-
-Promise.resolve()
-  .then(() => {
-    console.log('2: microtask 1');
-    queueMicrotask(() => console.log('3: nested microtask 2'));
-  });
-
-console.log('1b: sync end');
-// Output: 1 -> 1b -> 2 -> 3 -> 4`,
-          note: 'All microtasks, including microtasks scheduled inside another microtask, execute before the engine picks up the `setTimeout` macrotask.',
-        },
-        {
-          title: 'Validated State Guard with Proxy, Reflect & WeakMap',
-          code: `const auditLog = new WeakMap();
-
-function createValidatedRecord(target) {
-  auditLog.set(target, { updates: 0 });
-
-  return new Proxy(target, {
-    set(obj, prop, value, receiver) {
-      const invalid =
-        typeof value !== 'number' || value < 0 || value > 100;
-      if (prop === 'score' && invalid) {
-        throw new RangeError('Score must be 0 to 100.');
-      }
-      const meta = auditLog.get(obj);
-      if (meta) meta.updates += 1;
-      return Reflect.set(obj, prop, value, receiver);
-    },
-  });
-}`,
-          note: 'Returning `Reflect.set(...)` preserves proper invariant checks and prototype setter `this` forwarding (`receiver`), while `WeakMap` avoids retaining stale objects.',
-        },
-      ],
       bestPractices: [
         'Never create unbounded recursive `queueMicrotask` or Promise chains, as microtask draining starves timers and UI painting.',
         'Use `WeakMap` when associating metadata with external objects whose lifecycles you do not control.',
@@ -278,52 +147,42 @@ function createValidatedRecord(target) {
   quickReference: [
     {
       item: 'const / let',
-      syntax: 'const id = 1; let count = 0;',
       description: 'Block-scoped declarations subject to Temporal Dead Zone before initialization.',
     },
     {
       item: 'Strict Equality & Object.is',
-      syntax: 'a === b; Object.is(NaN, NaN);',
       description: 'Type-safe comparison without coercion; `Object.is` also matches `NaN` and distinguishes `-0`.',
     },
     {
       item: 'Optional Chaining & Nullish',
-      syntax: 'user?.profile?.name ?? "Guest"',
       description: 'Short-circuits `null`/`undefined` property reads and falls back only on nullish values.',
     },
     {
       item: 'Array.prototype.reduce',
-      syntax: 'arr.reduce((acc, cur) => acc + cur, 0)',
       description: 'Folds array elements into a single accumulated value without mutating the source array.',
     },
     {
       item: 'Explicit `this` Binding',
-      syntax: 'fn.call(ctx, a) / fn.bind(ctx)',
       description: 'Sets `this` explicitly for regular functions (`bind` returns a permanently bound function).',
     },
     {
       item: 'Promise.allSettled',
-      syntax: 'await Promise.allSettled(tasks)',
       description: 'Runs tasks concurrently and collects every `{ status, value | reason }` outcome.',
     },
     {
       item: 'queueMicrotask',
-      syntax: 'queueMicrotask(() => runNext())',
       description: 'Schedules a callback on the microtask queue before the next macrotask or paint.',
     },
     {
       item: 'Generator Function',
-      syntax: 'function* seq() { yield 1; }',
       description: 'Produces a lazy iterator whose execution pauses and resumes across `yield` points.',
     },
     {
       item: 'Proxy & Reflect',
-      syntax: 'new Proxy(obj, { get(t, k, r) { return Reflect.get(t, k, r); } })',
       description: 'Intercepts object operations while delegating standard semantics safely via `Reflect`.',
     },
     {
       item: 'WeakMap / structuredClone',
-      syntax: 'new WeakMap(); structuredClone(obj);',
       description: 'Weakly held object-keyed map for leak-free metadata and native deep object cloning.',
     },
   ],

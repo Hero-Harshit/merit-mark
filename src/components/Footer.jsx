@@ -29,7 +29,7 @@ const Footer = () => {
               <span style={styles.brand}>Pages4Dev</span>
             </Link>
             <p style={styles.tagline}>
-              Free online tests and study guides for students.
+              The Global Standard for Tech Skills.
             </p>
           </div>
 
@@ -57,7 +57,7 @@ const Footer = () => {
 
         <div style={styles.bottomRow}>
           <span>© 2027 Pages4Dev</span>
-          <span>100% free. Pass mark: 50%.</span>
+          <span>The only webpages developers need.</span>
         </div>
       </div>
     </footer>

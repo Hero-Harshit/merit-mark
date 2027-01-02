@@ -10,7 +10,7 @@ const NotFound = () => {
         <div style={styles.code}>404</div>
         <h1 style={styles.heading}>Page not found</h1>
         <p style={styles.text}>
-          That link does not exist on Pages4Dev. Pick a test or study guide instead.
+          That link does not exist on Pages4Dev. Explore resources or take an assessment instead.
         </p>
         <div style={styles.actions}>
           <Link to="/assessments">

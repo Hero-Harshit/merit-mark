@@ -17,7 +17,7 @@ const getPageTitle = (pathname) => {
   const clean = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/';
 
   if (clean === '/') {
-    return 'Pages4Dev | Free Tech Tests & Certificates';
+    return 'Pages4Dev | The Global Standard for Tech Skills';
   }
   if (clean === '/assessments' || clean === '/certifications') {
     return 'Tests | Pages4Dev';
