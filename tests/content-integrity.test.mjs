@@ -7,7 +7,12 @@ import { fileURLToPath } from 'node:url';
 import { SUBJECT_IDS, subjects, getSubjectById } from '../src/data/subjects.js';
 import { QUESTIONS_BY_SUBJECT, getQuestionsForSubject } from '../src/data/questions/index.js';
 import { STUDY_GUIDES_BY_SUBJECT, getStudyGuide } from '../src/data/studyGuides/index.js';
-import { BOOKS_BY_SUBJECT, getBooksForSubject } from '../src/data/resources/books.js';
+import {
+  BOOKS_LIBRARY,
+  BOOK_LIBRARY_TABS,
+  getBooksForLibraryTab,
+  getBooksForSubject,
+} from '../src/data/resources/books.js';
 import { VIDEOS_BY_SUBJECT, getVideosForSubject } from '../src/data/resources/videos.js';
 import { PASS_RATIO, isPassing, calculateGrade, evaluateAttempt } from '../src/utils/grading.js';
 import {
@@ -670,32 +675,53 @@ test('SEO, Open Graph, robots.txt, sitemap.xml, and Footer Verify link', () => {
   assert.ok(footerSrc.includes('to="/verify"'), 'Footer.jsx must include subtle Verify link');
 });
 
-test('Curated Books & YouTube Videos: all 12 subjects have 4 authentic books and 4 verified videos', () => {
-  assert.deepEqual(Object.keys(BOOKS_BY_SUBJECT).sort(), [...SUBJECT_IDS].sort());
-  assert.deepEqual(Object.keys(VIDEOS_BY_SUBJECT).sort(), [...SUBJECT_IDS].sort());
+test('Pages4Dev PDF Book Library & Curated Videos: all 15 local PDFs + covers exist, <25MB, and all 12 subjects have 4 verified videos', () => {
+  assert.equal(BOOKS_LIBRARY.length, 15);
   assert.deepEqual(getBooksForSubject('unknown'), []);
+  assert.equal(getBooksForLibraryTab('all').length, 15);
+
+  const bookIds = new Set();
+  for (const book of BOOKS_LIBRARY) {
+    assert.ok(book.id && !bookIds.has(book.id), `Duplicate or missing book id: ${book.id}`);
+    bookIds.add(book.id);
+    assert.ok(book.title?.trim() && book.subtitle?.trim() && book.pages > 0);
+    assert.ok(book.pdfUrl.startsWith('/books/') && book.pdfUrl.endsWith('.pdf'));
+    assert.ok(book.coverUrl.startsWith('/books/covers/') && book.coverUrl.endsWith('.webp'));
+
+    const pdfPath = path.join(ROOT_DIR, 'public', book.pdfUrl);
+    assert.ok(fs.existsSync(pdfPath), `Missing PDF file: ${pdfPath}`);
+    const pdfSize = fs.statSync(pdfPath).size;
+    assert.ok(pdfSize > 10000 && pdfSize < 25 * 1024 * 1024, `Invalid PDF size for ${book.filename}: ${pdfSize}`);
+
+    const coverPath = path.join(ROOT_DIR, 'public', book.coverUrl);
+    assert.ok(fs.existsSync(coverPath), `Missing book cover: ${coverPath}`);
+    assert.ok(fs.statSync(coverPath).size > 1000, `Empty cover image: ${coverPath}`);
+  }
+
+  for (const tab of BOOK_LIBRARY_TABS) {
+    assert.ok(
+      getBooksForLibraryTab(tab.id).length >= 1,
+      `Book library tab "${tab.id}" has zero books`
+    );
+  }
+
+  assert.deepEqual(Object.keys(VIDEOS_BY_SUBJECT).sort(), [...SUBJECT_IDS].sort());
   assert.deepEqual(getVideosForSubject('unknown'), []);
 
   for (const id of SUBJECT_IDS) {
-    const books = getBooksForSubject(id);
-    assert.equal(books.length, 4, `${id} must have 4 curated books`);
-    const bookIds = new Set();
-    for (const book of books) {
-      assert.ok(book.id && !bookIds.has(book.id), `${id} duplicate or missing book id`);
-      bookIds.add(book.id);
-      assert.ok(book.title?.trim() && book.author?.trim() && book.edition?.trim());
-      assert.ok(book.access?.trim() && book.level?.trim() && book.summary?.trim() && book.ctaLabel?.trim());
-      assert.match(book.url, /^https:\/\/.+/, `${id} book ${book.id} must use https URL`);
-      assert.match(book.spineColor, /^#[0-9a-fA-F]{6}$/, `${id} book ${book.id} invalid spineColor`);
-    }
-
     const videos = getVideosForSubject(id);
-    assert.equal(videos.length, 4, `${id} must have 4 curated YouTube videos`);
+    assert.ok(
+      videos.length >= 10 && videos.length <= 20,
+      `${id} must have 10-20 curated YouTube videos (got ${videos.length})`
+    );
+    const ids = new Set();
     const videoIds = new Set();
     for (const video of videos) {
-      assert.ok(video.id && !videoIds.has(video.id), `${id} duplicate or missing video id`);
-      videoIds.add(video.id);
+      assert.ok(video.id && !ids.has(video.id), `${id} duplicate or missing video id: ${video.id}`);
+      ids.add(video.id);
       assert.match(video.videoId, /^[A-Za-z0-9_-]{11}$/, `${id} invalid YouTube videoId: ${video.videoId}`);
+      assert.ok(!videoIds.has(video.videoId), `${id} duplicate YouTube videoId: ${video.videoId}`);
+      videoIds.add(video.videoId);
       assert.equal(
         video.url,
         `https://www.youtube.com/watch?v=${video.videoId}`,

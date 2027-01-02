@@ -493,6 +493,21 @@ const runTests = async () => {
       await page.waitForURL((url) => url.pathname === '/resources/html');
 
       await page.goto(`${baseUrl}/resources`, { waitUntil: 'load' });
+      await page.getByTestId('resources-books-library').waitFor({ state: 'visible' });
+
+      // Verify exact section tab order: Books -> Videos & Tutorials -> Quickies
+      const tabOrder = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('.resources-section-tab')).map((el) =>
+          el.getAttribute('data-testid')
+        )
+      );
+      assert.deepEqual(tabOrder, [
+        'section-tab-books',
+        'section-tab-videos',
+        'section-tab-quickies',
+      ]);
+
+      await page.getByTestId('section-tab-quickies').click();
       await page.getByTestId('resource-content-html').waitFor({ state: 'visible' });
 
       // All 12 free study guides + Collapse/Expand + Quick Reference
@@ -505,7 +520,10 @@ const runTests = async () => {
         assert.ok(guideText.includes('Free Resources'), `${id} guide missing Free Resources label`);
         assert.ok(!/pass mark/i.test(guideText), `${id} guide should not show pass mark clutter`);
         const subjMeta = subjects.find((s) => s.id === id);
-        assert.equal(await page.title(), `${subjMeta.name} Study Guide | Pages4Dev`);
+        await page.waitForFunction(
+          (expected) => document.title === expected,
+          `${subjMeta.name} Study Guide | Pages4Dev`
+        );
         await assertPageClean(page, `Resources ${id} (1440x900)`);
       }
 
@@ -513,26 +531,33 @@ const runTests = async () => {
       await page.locator('button', { hasText: 'Expand all' }).click();
       await page.locator('#section-quick-ref').waitFor({ state: 'visible' });
 
-      // Test 3-section switcher: Quickies | Books | Videos & Tutorials + tab persistence across subjects
+      // Test 3-section switcher: Books -> Videos & Tutorials -> Quickies + tab persistence across subjects
       assert.equal(
         (await page.getByTestId('section-tab-videos').innerText()).replace(/\s+/g, ' ').trim(),
-        'Videos & Tutorials 4'
+        'Videos & Tutorials 12'
       );
       await page.getByTestId('section-tab-books').click();
       await page.waitForURL((url) => url.pathname === '/resources/cloud' && url.search === '?tab=books');
-      await page.getByTestId('resources-books-cloud').waitFor({ state: 'visible' });
-      assert.equal(await page.locator('[data-testid^="book-card-"]').count(), 4);
-      await assertPageClean(page, 'Resources cloud books (1440x900)');
+      await page.getByTestId('resources-books-library').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('[data-testid^="book-card-"]').count(), 15);
+      await assertPageClean(page, 'Resources book library (1440x900)');
 
-      await page.getByTestId('resource-tab-python').click();
-      await page.waitForURL((url) => url.pathname === '/resources/python' && url.search === '?tab=books');
-      await page.getByTestId('resources-books-python').waitFor({ state: 'visible' });
-      assert.equal(await page.locator('[data-testid^="book-card-"]').count(), 4);
+      await page.getByTestId('book-tab-python').click();
+      assert.equal(await page.locator('[data-testid^="book-card-"]').count(), 3);
+      await page.getByTestId('book-tab-databases').click();
+      assert.equal(await page.locator('[data-testid^="book-card-"]').count(), 2);
+      await page.getByTestId('books-search-input').fill('Mongo');
+      assert.equal(await page.locator('[data-testid^="book-card-"]').count(), 1);
+      await page.getByTestId('books-search-input').fill('');
+      await page.getByTestId('book-tab-all').click();
+      assert.equal(await page.locator('[data-testid^="book-card-"]').count(), 15);
 
       await page.getByTestId('section-tab-videos').click();
+      await page.waitForURL((url) => url.pathname === '/resources/cloud' && url.search === '?tab=videos');
+      await page.getByTestId('resource-tab-python').click();
       await page.waitForURL((url) => url.pathname === '/resources/python' && url.search === '?tab=videos');
       await page.getByTestId('resources-videos-python').waitFor({ state: 'visible' });
-      assert.equal(await page.locator('[data-testid^="video-card-"]').count(), 4);
+      assert.equal(await page.locator('[data-testid^="video-card-"]').count(), 12);
       await assertPageClean(page, 'Resources python videos (1440x900)');
 
       await page.getByTestId('section-tab-quickies').click();
@@ -654,8 +679,8 @@ const runTests = async () => {
       await mobilePage.getByTestId('resource-content-react').waitFor({ state: 'visible' });
       await assertPageClean(mobilePage, 'Resources react (mobile 375x812)');
       await mobilePage.getByTestId('section-tab-books').click();
-      await mobilePage.getByTestId('resources-books-react').waitFor({ state: 'visible' });
-      await assertPageClean(mobilePage, 'Resources react books (mobile 375x812)');
+      await mobilePage.getByTestId('resources-books-library').waitFor({ state: 'visible' });
+      await assertPageClean(mobilePage, 'Resources book library (mobile 375x812)');
       await mobilePage.getByTestId('section-tab-videos').click();
       await mobilePage.getByTestId('resources-videos-react').waitFor({ state: 'visible' });
       await assertPageClean(mobilePage, 'Resources react videos (mobile 375x812)');

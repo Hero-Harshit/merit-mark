@@ -66,7 +66,7 @@ const Navbar = () => {
 
   const navItems = [
     { to: '/assessments', label: 'Tests', testId: 'nav-assessments' },
-    { to: '/resources', label: 'Free Resources', testId: 'nav-resources' },
+    { to: '/resources', label: 'Resources', testId: 'nav-resources' },
   ];
 
   return (

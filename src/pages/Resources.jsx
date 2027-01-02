@@ -10,13 +10,21 @@ import {
   Zap,
   ExternalLink,
   Play,
+  Download,
+  FileText,
+  Search,
 } from 'lucide-react';
 import Button from '../components/Button';
 import InlineText from '../components/InlineText';
 import SubjectIcon from '../components/SubjectIcon';
 import { subjects, getSubjectById } from '../data/subjects';
 import { getStudyGuide } from '../data/studyGuides';
-import { getBooksForSubject } from '../data/resources/books';
+import {
+  BOOKS_LIBRARY,
+  BOOK_LIBRARY_TABS,
+  TOTAL_LIBRARY_PAGES,
+  getBooksForLibraryTab,
+} from '../data/resources/books';
 import { getVideosForSubject } from '../data/resources/videos';
 
 const VALID_TABS = new Set(['quickies', 'books', 'videos']);
@@ -55,14 +63,6 @@ const LEVEL_STYLES = {
     color: '#ecd084',
     borderColor: 'rgba(207, 176, 92, 0.34)',
   },
-};
-
-const getHostname = (url) => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return '';
-  }
 };
 
 const SubjectBar = ({ activeSubjectId, tabSuffix }) => (
@@ -332,8 +332,8 @@ const QuickiesSection = ({ subject, guide, booksCount, videosCount, onSwitchTab,
             <BookOpen size={18} />
           </div>
           <div style={styles.nextCardText}>
-            <strong style={styles.nextCardTitle}>Books ({booksCount})</strong>
-            <span style={styles.nextCardSub}>Hand-picked guides and open online books for {subject.name}.</span>
+            <strong style={styles.nextCardTitle}>Book Library ({booksCount})</strong>
+            <span style={styles.nextCardSub}>Original Pages4Dev PDF books ready to read or download.</span>
           </div>
           <ArrowRight size={16} color="var(--mm-gold-bright)" style={{ flexShrink: 0 }} />
         </button>
@@ -357,106 +357,251 @@ const QuickiesSection = ({ subject, guide, booksCount, videosCount, onSwitchTab,
   );
 };
 
-const BooksSection = ({ subject, books, onSwitchTab, subjectBar }) => (
-  <div style={styles.sectionStack} data-testid={`resources-books-${subject.id}`}>
-    {subjectBar}
-    <div style={styles.sectionIntro}>
-      <h2 style={styles.sectionHeading}>Books for {subject.name}</h2>
-      <p style={styles.sectionLead}>
-        Hand-picked authentic books, open online handbooks, and classic references.
-      </p>
-    </div>
+const LIBRARY_TAB_ICONS = {
+  frontend: 'html',
+  javascript: 'javascript',
+  react: 'react',
+  node: 'node',
+  python: 'python',
+  java: 'java',
+  databases: 'sql',
+  git: 'git',
+  networks: 'networks',
+  cloud: 'cloud',
+};
 
-    <div className="resources-books-grid">
-      {books.map((book) => {
-        const levelStyle = LEVEL_STYLES[book.level] || LEVEL_STYLES.Beginner;
-        const isFree = /free|official|interactive/i.test(book.access);
-        return (
-          <article
-            key={book.id}
-            className="resources-book-card"
-            data-testid={`book-card-${book.id}`}
-          >
-            <span
-              className="resources-book-spine"
-              style={{ background: book.spineColor }}
-              aria-hidden="true"
-            />
-            <div style={styles.bookBody}>
-              <div style={styles.cardBadgeRow}>
+const BooksSection = ({ onSwitchTab }) => {
+  const [selectedBookTab, setSelectedBookTab] = useState('all');
+  const [query, setQuery] = useState('');
+
+  const filteredBooks = getBooksForLibraryTab(selectedBookTab).filter((book) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      book.title.toLowerCase().includes(q) ||
+      book.subtitle.toLowerCase().includes(q) ||
+      book.categoryLabel.toLowerCase().includes(q) ||
+      book.tagline.toLowerCase().includes(q)
+    );
+  });
+
+  const activeLibraryTab =
+    BOOK_LIBRARY_TABS.find((t) => t.id === selectedBookTab) || BOOK_LIBRARY_TABS[0];
+
+  return (
+    <div style={styles.sectionStack} data-testid="resources-books-library">
+      {/* Library Stats + Search Row */}
+      <div className="books-library-toolbar">
+        <div className="books-library-stats">
+          <div className="books-stat-item">
+            <span className="books-stat-val">{BOOKS_LIBRARY.length}</span>
+            <span className="books-stat-label">Original PDFs</span>
+          </div>
+          <span className="books-stat-sep" aria-hidden="true" />
+          <div className="books-stat-item">
+            <span className="books-stat-val">{TOTAL_LIBRARY_PAGES}</span>
+            <span className="books-stat-label">Total Pages</span>
+          </div>
+          <span className="books-stat-sep" aria-hidden="true" />
+          <div className="books-stat-item">
+            <span className="books-stat-val">Direct</span>
+            <span className="books-stat-label">Read &amp; Download</span>
+          </div>
+        </div>
+
+        <div className="mm-search-slant" style={styles.bookSearchWrap}>
+          <Search size={16} style={styles.bookSearchIcon} aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search library..."
+            aria-label="Search book library"
+            className="mm-search-slant-input"
+            style={styles.bookSearchInput}
+            data-testid="books-search-input"
+          />
+        </div>
+      </div>
+
+      {/* Book Library Subject Filter Tabs */}
+      <div className="resources-subject-strip">
+        <div
+          className="resources-tabs-scroll"
+          role="tablist"
+          aria-label="Filter books by subject"
+        >
+          {BOOK_LIBRARY_TABS.map((tab) => {
+            const count = getBooksForLibraryTab(tab.id).length;
+            const isActive = selectedBookTab === tab.id;
+            const iconSubjectId = LIBRARY_TAB_ICONS[tab.id];
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                data-testid={`book-tab-${tab.id}`}
+                onClick={() => setSelectedBookTab(tab.id)}
+                className="nav-item-link"
+                style={{
+                  ...styles.libTabPill,
+                  ...(isActive ? styles.tabPillActive : {}),
+                }}
+              >
+                {iconSubjectId ? (
+                  <SubjectIcon subjectId={iconSubjectId} size={16} />
+                ) : tab.id === 'all' ? (
+                  <BookOpen size={15} style={{ flexShrink: 0 }} />
+                ) : (
+                  <FileText size={15} style={{ flexShrink: 0 }} />
+                )}
+                <span>{tab.label}</span>
                 <span
                   style={{
-                    ...styles.accessBadge,
-                    ...(isFree ? styles.accessBadgeFree : styles.accessBadgeClassic),
+                    ...styles.libTabCount,
+                    ...(isActive ? styles.libTabCountActive : {}),
                   }}
                 >
-                  {book.access}
+                  {count}
                 </span>
-                <span style={{ ...styles.tierPill, ...levelStyle }}>{book.level}</span>
-              </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-              <div style={styles.bookMetaBlock}>
-                <h3 style={styles.bookTitle}>{book.title}</h3>
-                <p style={styles.bookAuthor}>
-                  {book.author} · <span style={styles.bookEdition}>{book.edition}</span>
-                </p>
-              </div>
+      <div style={styles.sectionIntro}>
+        <h2 style={styles.sectionHeading}>
+          {selectedBookTab === 'all'
+            ? 'All Pages4Dev Books'
+            : `${activeLibraryTab.label} Books`}
+        </h2>
+        <p style={styles.sectionLead}>
+          {filteredBooks.length} {filteredBooks.length === 1 ? 'edition' : 'editions'} available directly inside Pages4Dev. Open to read in your browser or save as PDF.
+        </p>
+      </div>
 
-              <p style={styles.bookSummary}>{book.summary}</p>
-
-              <div style={styles.bookFooter}>
-                <span style={styles.bookHost}>{getHostname(book.url)}</span>
+      {filteredBooks.length > 0 ? (
+        <div className="book-library-grid">
+          {filteredBooks.map((book) => {
+            const levelStyle = LEVEL_STYLES[book.level] || LEVEL_STYLES.Beginner;
+            return (
+              <article
+                key={book.id}
+                className="book-shelf-card"
+                data-testid={`book-card-${book.id}`}
+              >
                 <a
-                  href={book.url}
+                  href={book.pdfUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="resources-ext-link"
+                  className="book-cover-frame"
+                  aria-label={`Read ${book.title} PDF`}
                 >
-                  <span>{book.ctaLabel}</span>
-                  <ExternalLink size={13} />
+                  <img
+                    src={book.coverUrl}
+                    alt={`${book.title} cover`}
+                    decoding="async"
+                    className="book-cover-img"
+                  />
                 </a>
-              </div>
-            </div>
-          </article>
-        );
-      })}
+
+                <div style={styles.libCardBody}>
+                  <div style={styles.cardBadgeRow}>
+                    <span style={styles.libCategoryBadge}>{book.categoryLabel}</span>
+                    <span style={{ ...styles.tierPill, ...levelStyle }}>{book.level}</span>
+                  </div>
+
+                  <div style={styles.bookMetaBlock}>
+                    <h3 style={styles.libBookTitle}>{book.title}</h3>
+                    <p style={styles.libBookSub}>{book.subtitle}</p>
+                  </div>
+
+                  <div style={styles.libMetaRow}>
+                    <span>{book.pages} pages</span>
+                    <span aria-hidden="true">·</span>
+                    <span>PDF · {book.fileSize}</span>
+                  </div>
+
+                  <div style={styles.libActionsRow}>
+                    <a
+                      href={book.pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="book-action-primary"
+                      data-testid={`read-book-${book.id}`}
+                    >
+                      <BookOpen size={14} />
+                      <span>Read</span>
+                    </a>
+                    <a
+                      href={book.pdfUrl}
+                      download={book.filename}
+                      className="book-action-secondary"
+                      data-testid={`download-book-${book.id}`}
+                    >
+                      <Download size={14} />
+                      <span>Download</span>
+                    </a>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div style={styles.emptyLibraryBox}>
+          <p style={styles.sectionLead}>No books match &ldquo;{query}&rdquo; in this category.</p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setQuery('');
+              setSelectedBookTab('all');
+            }}
+          >
+            Show all {BOOKS_LIBRARY.length} books
+          </Button>
+        </div>
+      )}
+
+      <section className="resources-keep-learning">
+        <button
+          type="button"
+          className="resources-next-card"
+          onClick={() => onSwitchTab('videos')}
+        >
+          <div style={styles.nextCardIcon}>
+            <PlayCircle size={18} />
+          </div>
+          <div style={styles.nextCardText}>
+            <strong style={styles.nextCardTitle}>Videos &amp; Tutorials</strong>
+            <span style={styles.nextCardSub}>Watch walkthroughs and crash courses across 12 subjects.</span>
+          </div>
+          <ArrowRight size={16} color="var(--mm-gold-bright)" style={{ flexShrink: 0 }} />
+        </button>
+
+        <button
+          type="button"
+          className="resources-next-card"
+          onClick={() => onSwitchTab('quickies')}
+        >
+          <div style={styles.nextCardIcon}>
+            <Zap size={18} />
+          </div>
+          <div style={styles.nextCardText}>
+            <strong style={styles.nextCardTitle}>Quickies</strong>
+            <span style={styles.nextCardSub}>Short theory summaries and quick revision notes.</span>
+          </div>
+          <ArrowRight size={16} color="var(--mm-gold-bright)" style={{ flexShrink: 0 }} />
+        </button>
+      </section>
     </div>
+  );
+};
 
-    <section className="resources-keep-learning">
-      <button
-        type="button"
-        className="resources-next-card"
-        onClick={() => onSwitchTab('quickies')}
-      >
-        <div style={styles.nextCardIcon}>
-          <Zap size={18} />
-        </div>
-        <div style={styles.nextCardText}>
-          <strong style={styles.nextCardTitle}>Back to Quickies</strong>
-          <span style={styles.nextCardSub}>Short theory summaries and quick revision notes.</span>
-        </div>
-        <ArrowRight size={16} color="var(--mm-gold-bright)" style={{ flexShrink: 0 }} />
-      </button>
-
-      <button
-        type="button"
-        className="resources-next-card"
-        onClick={() => onSwitchTab('videos')}
-      >
-        <div style={styles.nextCardIcon}>
-          <PlayCircle size={18} />
-        </div>
-        <div style={styles.nextCardText}>
-          <strong style={styles.nextCardTitle}>Videos &amp; Tutorials</strong>
-          <span style={styles.nextCardSub}>Watch walkthroughs and crash courses on {subject.name}.</span>
-        </div>
-        <ArrowRight size={16} color="var(--mm-gold-bright)" style={{ flexShrink: 0 }} />
-      </button>
-    </section>
-  </div>
-);
-
-const VideoCard = ({ video }) => {
+const VideoCard = ({ video, eager = false }) => {
   const [thumbFailed, setThumbFailed] = useState(false);
   const levelStyle = LEVEL_STYLES[video.level] || LEVEL_STYLES.Beginner;
   const thumbUrl = `https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg`;
@@ -474,6 +619,7 @@ const VideoCard = ({ video }) => {
           <img
             src={thumbUrl}
             alt={`${video.title} by ${video.creator}`}
+            loading={eager ? 'eager' : 'lazy'}
             decoding="async"
             onError={() => setThumbFailed(true)}
             style={styles.videoImg}
@@ -512,38 +658,60 @@ const VideoCard = ({ video }) => {
   );
 };
 
-const VideosSection = ({ subject, videos, onSwitchTab, subjectBar }) => (
+const VIDEO_LEVEL_FILTERS = ['All', 'Beginner', 'Intermediate', 'Advanced'];
+
+const VideosSection = ({ subject, videos, onSwitchTab, subjectBar }) => {
+  const [levelFilter, setLevelFilter] = useState('All');
+
+  const uniqueCreators = new Set(videos.map((v) => v.creator)).size;
+  const filteredVideos =
+    levelFilter === 'All'
+      ? videos
+      : videos.filter((v) => v.level === levelFilter);
+
+  return (
   <div style={styles.sectionStack} data-testid={`resources-videos-${subject.id}`}>
     {subjectBar}
-    <div style={styles.sectionIntro}>
-      <h2 style={styles.sectionHeading}>Videos &amp; Tutorials for {subject.name}</h2>
-      <p style={styles.sectionLead}>
-        Full courses, crash courses, and concise explainers from different creators.
-      </p>
+    <div style={styles.videosHeaderRow}>
+      <div style={styles.sectionIntro}>
+        <h2 style={styles.sectionHeading}>Videos &amp; Tutorials for {subject.name}</h2>
+        <p style={styles.sectionLead}>
+          Full courses, crash courses, and concise explainers from different creators. (We don&apos;t own these videos)
+        </p>
+      </div>
+
+      <div style={styles.videoFilterRow} role="group" aria-label="Filter videos by level">
+        {VIDEO_LEVEL_FILTERS.map((lvl) => {
+          const active = levelFilter === lvl;
+          const count =
+            lvl === 'All' ? videos.length : videos.filter((v) => v.level === lvl).length;
+          if (lvl !== 'All' && count === 0) return null;
+          return (
+            <button
+              key={lvl}
+              type="button"
+              onClick={() => setLevelFilter(lvl)}
+              className={`mm-chip-slant ${active ? 'active' : ''}`.trim()}
+              style={styles.videoLevelChip}
+            >
+              {lvl} ({count})
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    <div style={styles.videoStatsMeta}>
+      Showing {filteredVideos.length} of {videos.length} videos across {uniqueCreators} creators
     </div>
 
     <div className="resources-videos-grid">
-      {videos.map((video) => (
-        <VideoCard key={video.id} video={video} />
+      {filteredVideos.map((video, idx) => (
+        <VideoCard key={video.id} video={video} eager={idx < 4} />
       ))}
     </div>
 
     <section className="resources-keep-learning">
-      <button
-        type="button"
-        className="resources-next-card"
-        onClick={() => onSwitchTab('quickies')}
-      >
-        <div style={styles.nextCardIcon}>
-          <Zap size={18} />
-        </div>
-        <div style={styles.nextCardText}>
-          <strong style={styles.nextCardTitle}>Back to Quickies</strong>
-          <span style={styles.nextCardSub}>Review short theory summaries before your test.</span>
-        </div>
-        <ArrowRight size={16} color="var(--mm-gold-bright)" style={{ flexShrink: 0 }} />
-      </button>
-
       <button
         type="button"
         className="resources-next-card"
@@ -553,21 +721,38 @@ const VideosSection = ({ subject, videos, onSwitchTab, subjectBar }) => (
           <BookOpen size={18} />
         </div>
         <div style={styles.nextCardText}>
-          <strong style={styles.nextCardTitle}>Books</strong>
-          <span style={styles.nextCardSub}>Explore authentic books and handbooks for {subject.name}.</span>
+          <strong style={styles.nextCardTitle}>Book Library</strong>
+          <span style={styles.nextCardSub}>Read or download {BOOKS_LIBRARY.length} original Pages4Dev PDF books.</span>
+        </div>
+        <ArrowRight size={16} color="var(--mm-gold-bright)" style={{ flexShrink: 0 }} />
+      </button>
+
+      <button
+        type="button"
+        className="resources-next-card"
+        onClick={() => onSwitchTab('quickies')}
+      >
+        <div style={styles.nextCardIcon}>
+          <Zap size={18} />
+        </div>
+        <div style={styles.nextCardText}>
+          <strong style={styles.nextCardTitle}>Quickies</strong>
+          <span style={styles.nextCardSub}>Review short theory summaries before your test.</span>
         </div>
         <ArrowRight size={16} color="var(--mm-gold-bright)" style={{ flexShrink: 0 }} />
       </button>
     </section>
   </div>
-);
+  );
+};
 
 const Resources = () => {
   const { subjectId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const rawTab = (searchParams.get('tab') || 'quickies').toLowerCase();
-  const activeTab = VALID_TABS.has(rawTab) ? rawTab : 'quickies';
+  const defaultTab = subjectId ? 'quickies' : 'books';
+  const rawTab = (searchParams.get('tab') || defaultTab).toLowerCase();
+  const activeTab = VALID_TABS.has(rawTab) ? rawTab : defaultTab;
 
   if (subjectId && (!getSubjectById(subjectId) || !getStudyGuide(subjectId))) {
     return <Navigate to="/resources/html" replace />;
@@ -576,17 +761,16 @@ const Resources = () => {
   const activeSubjectId = subjectId ? subjectId.trim().toLowerCase() : 'html';
   const subject = getSubjectById(activeSubjectId);
   const guide = getStudyGuide(activeSubjectId);
-  const books = getBooksForSubject(activeSubjectId);
   const videos = getVideosForSubject(activeSubjectId);
 
   if (!subject || !guide) {
     return <Navigate to="/resources/html" replace />;
   }
 
-  const tabSuffix = activeTab !== 'quickies' ? `?tab=${activeTab}` : '';
+  const tabSuffix = activeTab === 'quickies' ? '' : `?tab=${activeTab}`;
 
   const handleSwitchTab = (nextTab) => {
-    if (nextTab === 'quickies') {
+    if (nextTab === defaultTab) {
       setSearchParams({}, { replace: true });
     } else {
       setSearchParams({ tab: nextTab }, { replace: true });
@@ -596,15 +780,9 @@ const Resources = () => {
 
   const sectionTabs = [
     {
-      id: 'quickies',
-      label: 'Quickies',
-      count: `${guide.modules.length} parts`,
-      icon: Zap,
-    },
-    {
       id: 'books',
       label: 'Books',
-      count: `${books.length}`,
+      count: `${BOOKS_LIBRARY.length}`,
       icon: BookOpen,
     },
     {
@@ -612,6 +790,12 @@ const Resources = () => {
       label: 'Videos & Tutorials',
       count: `${videos.length}`,
       icon: PlayCircle,
+    },
+    {
+      id: 'quickies',
+      label: 'Quickies',
+      count: `${guide.modules.length} parts`,
+      icon: Zap,
     },
   ];
 
@@ -628,9 +812,9 @@ const Resources = () => {
       subtitle: 'Short theory summaries and revision notes for developers.',
     },
     books: {
-      meta: `Free Resources · Books · ${subject.name}`,
-      title: `${subject.name} Books`,
-      subtitle: 'Curated authentic books, open handbooks, and classic references.',
+      meta: 'Free Resources · Book Library',
+      title: 'Pages4Dev Book Library',
+      subtitle: 'Original, self-hosted PDF guides built for developers. Read online or download anytime.',
     },
     videos: {
       meta: `Free Resources · Videos & Tutorials · ${subject.name}`,
@@ -684,8 +868,12 @@ const Resources = () => {
           </Link>
           <span>/</span>
           <span>{activeSectionMeta.label}</span>
-          <span>/</span>
-          <span>{subject.name}</span>
+          {activeTab !== 'books' && (
+            <>
+              <span>/</span>
+              <span>{subject.name}</span>
+            </>
+          )}
         </nav>
 
         <div data-testid={`resource-content-${subject.id}`} style={styles.contentColumn}>
@@ -697,9 +885,14 @@ const Resources = () => {
               <p style={styles.subtitle}>{headerCopy.subtitle}</p>
             </div>
 
-            <Link to={subject.assessmentPath} style={{ flexShrink: 0 }}>
+            <Link
+              to={activeTab === 'books' ? '/assessments' : subject.assessmentPath}
+              style={{ flexShrink: 0 }}
+            >
               <Button variant="primary" size="md">
-                <span>Take {subject.name} test</span>
+                <span>
+                  {activeTab === 'books' ? 'Browse all tests' : `Take ${subject.name} test`}
+                </span>
                 <ArrowRight size={16} />
               </Button>
             </Link>
@@ -710,7 +903,7 @@ const Resources = () => {
               key={`quickies-${activeSubjectId}`}
               subject={subject}
               guide={guide}
-              booksCount={books.length}
+              booksCount={BOOKS_LIBRARY.length}
               videosCount={videos.length}
               onSwitchTab={handleSwitchTab}
               subjectBar={subjectBar}
@@ -719,11 +912,8 @@ const Resources = () => {
 
           {activeTab === 'books' && (
             <BooksSection
-              key={`books-${activeSubjectId}`}
-              subject={subject}
-              books={books}
+              key="books-library"
               onSwitchTab={handleSwitchTab}
-              subjectBar={subjectBar}
             />
           )}
 
@@ -740,14 +930,18 @@ const Resources = () => {
           {/* Bottom Test CTA */}
           <section style={styles.bottomCta}>
             <div>
-              <h3 style={styles.bottomTitle}>Test your {subject.name} skills</h3>
+              <h3 style={styles.bottomTitle}>
+                {activeTab === 'books' ? 'Explore all assessments' : `Test your ${subject.name} skills`}
+              </h3>
               <p style={styles.bottomSub}>
-                30 structured questions across three difficulty tiers.
+                {activeTab === 'books'
+                  ? '12 core engineering domains. 30 questions across three tiers.'
+                  : '30 structured questions across three difficulty tiers.'}
               </p>
             </div>
-            <Link to={subject.assessmentPath}>
+            <Link to={activeTab === 'books' ? '/assessments' : subject.assessmentPath}>
               <Button variant="primary" size="md">
-                <span>Start test</span>
+                <span>{activeTab === 'books' ? 'Browse tests' : 'Start test'}</span>
                 <ArrowRight size={16} />
               </Button>
             </Link>
@@ -770,6 +964,21 @@ const styles = {
     padding: '0.38rem 0.72rem',
     borderRadius: '0',
     fontSize: '0.84rem',
+    fontWeight: '500',
+    color: 'var(--ink-secondary)',
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'transparent',
+  },
+  libTabPill: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '0.34rem',
+    padding: '0.34rem 0.56rem',
+    borderRadius: '0',
+    fontSize: '0.8rem',
     fontWeight: '500',
     color: 'var(--ink-secondary)',
     whiteSpace: 'nowrap',
@@ -1124,73 +1333,96 @@ const styles = {
     flexWrap: 'wrap',
     gap: '0.45rem',
   },
-  accessBadge: {
-    fontSize: '0.72rem',
-    fontWeight: '700',
-    padding: '0.12rem 0.52rem',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    whiteSpace: 'nowrap',
+  bookSearchWrap: {
+    position: 'relative',
+    flex: '0 1 290px',
+    minWidth: '220px',
   },
-  accessBadgeFree: {
-    background: 'rgba(207, 176, 92, 0.14)',
-    color: 'var(--mm-gold-bright)',
-    borderColor: 'rgba(207, 176, 92, 0.38)',
+  bookSearchIcon: {
+    position: 'absolute',
+    left: '0.85rem',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    color: 'var(--ink-muted)',
+    pointerEvents: 'none',
   },
-  accessBadgeClassic: {
-    background: 'rgba(188, 212, 198, 0.09)',
+  bookSearchInput: {
+    width: '100%',
+    height: '40px',
     color: 'var(--ink-primary)',
-    borderColor: 'rgba(188, 212, 198, 0.25)',
+    fontSize: '0.88rem',
   },
-  bookBody: {
+  libTabCount: {
+    fontFamily: 'var(--font-mono)',
+    fontSize: '0.7rem',
+    fontWeight: '700',
+    color: 'var(--ink-muted)',
+    marginLeft: '0.1rem',
+  },
+  libTabCountActive: {
+    color: 'var(--mm-gold-bright)',
+  },
+  libCardBody: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '0.75rem',
-    padding: '1.35rem 1.4rem 1.25rem 1.55rem',
+    gap: '0.62rem',
+    padding: '1.05rem 1.15rem 1.1rem',
     flex: 1,
     minWidth: 0,
+  },
+  libCategoryBadge: {
+    fontSize: '0.7rem',
+    fontWeight: '700',
+    padding: '0.12rem 0.48rem',
+    background: 'rgba(207, 176, 92, 0.12)',
+    color: 'var(--mm-gold-bright)',
+    border: '1px solid rgba(207, 176, 92, 0.32)',
+    whiteSpace: 'nowrap',
   },
   bookMetaBlock: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '0.22rem',
+    gap: '0.28rem',
   },
-  bookTitle: {
+  libBookTitle: {
     fontFamily: 'var(--font-serif)',
-    fontSize: '1.22rem',
+    fontSize: '1.08rem',
     fontWeight: '700',
     color: 'var(--ink-primary)',
-    lineHeight: 1.25,
+    lineHeight: 1.26,
   },
-  bookAuthor: {
-    fontSize: '0.86rem',
-    color: 'var(--mm-gold-bright)',
-    fontWeight: '500',
-  },
-  bookEdition: {
-    color: 'var(--ink-muted)',
-    fontWeight: '400',
-  },
-  bookSummary: {
-    fontSize: '0.9rem',
+  libBookSub: {
+    fontSize: '0.84rem',
     color: 'var(--ink-secondary)',
-    lineHeight: 1.58,
+    lineHeight: 1.48,
     flex: 1,
   },
-  bookFooter: {
+  libMetaRow: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '0.75rem',
-    paddingTop: '0.8rem',
-    borderTop: '1px solid var(--border-light)',
-    flexWrap: 'wrap',
-  },
-  bookHost: {
+    gap: '0.45rem',
     fontFamily: 'var(--font-mono)',
-    fontSize: '0.76rem',
+    fontSize: '0.74rem',
     color: 'var(--ink-muted)',
-    wordBreak: 'break-word',
+    marginTop: 'auto',
+    paddingTop: '0.5rem',
+  },
+  libActionsRow: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '0.55rem',
+    paddingTop: '0.55rem',
+    borderTop: '1px solid var(--border-light)',
+  },
+  emptyLibraryBox: {
+    background: 'var(--bg-surface)',
+    border: '1px dashed var(--border-strong)',
+    padding: '2.5rem 1.5rem',
+    textAlign: 'center',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '0.9rem',
   },
   videoImg: {
     width: '100%',
@@ -1266,6 +1498,31 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  videosHeaderRow: {
+    display: 'flex',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: '1rem',
+  },
+  videoFilterRow: {
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: '0.45rem',
+  },
+  videoLevelChip: {
+    fontSize: '0.78rem',
+    fontWeight: '600',
+    color: 'var(--ink-secondary)',
+    padding: '0.38rem 0.85rem',
+  },
+  videoStatsMeta: {
+    fontFamily: 'var(--font-mono)',
+    fontSize: '0.76rem',
+    color: 'var(--ink-muted)',
+    marginTop: '-0.55rem',
   },
   nextCardIcon: {
     width: '38px',

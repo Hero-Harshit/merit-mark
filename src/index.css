@@ -882,54 +882,143 @@ pre code {
   border-color: var(--mm-gold);
 }
 
-/* Books Grid & Book Cards */
-.resources-books-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Pages4Dev PDF Book Library */
+.books-library-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  background: var(--bg-surface);
+  border: 1px solid rgba(207, 176, 92, 0.24);
+  padding: 0.9rem 1.2rem;
+}
+
+.books-library-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 1.15rem;
 }
 
-.resources-book-card {
-  position: relative;
+.books-stat-item {
   display: flex;
+  align-items: baseline;
+  gap: 0.42rem;
+}
+
+.books-stat-val {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--mm-gold-bright);
+}
+
+.books-stat-label {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.books-stat-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border-strong);
+}
+
+.book-library-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.book-shelf-card {
+  display: flex;
+  flex-direction: row;
   background: var(--bg-surface);
-  border: 1px solid rgba(207, 176, 92, 0.28);
+  border: 1px solid rgba(207, 176, 92, 0.26);
   overflow: hidden;
   transition: border-color 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
 }
 
-.resources-book-card:hover {
+.book-shelf-card:hover {
   border-color: rgba(230, 203, 122, 0.72);
   background: var(--bg-surface-hover);
   transform: translateY(-2px);
 }
 
-.resources-book-spine {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 6px;
+.book-cover-frame {
+  flex: 0 0 132px;
+  aspect-ratio: 480 / 680;
+  background: #111110;
+  border-right: 1px solid rgba(207, 176, 92, 0.22);
+  overflow: hidden;
+  display: block;
 }
 
-.resources-ext-link {
+.book-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.22s ease;
+}
+
+.book-shelf-card:hover .book-cover-img {
+  transform: scale(1.03);
+}
+
+.book-action-primary,
+.book-action-secondary {
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
-  padding: 0.4rem 0.78rem;
+  justify-content: center;
+  gap: 0.36rem;
+  height: 34px;
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--mm-gold-bright);
-  background: rgba(207, 176, 92, 0.1);
-  border: 1px solid rgba(207, 176, 92, 0.34);
   white-space: nowrap;
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
-.resources-ext-link:hover {
+.book-action-primary {
   background: var(--mm-gold);
   color: #040d09;
-  border-color: var(--mm-gold);
+  border: 1px solid var(--mm-gold);
+}
+
+.book-action-primary:hover {
+  background: var(--mm-gold-bright);
+  border-color: var(--mm-gold-bright);
+}
+
+.book-action-secondary {
+  background: #0e261a;
+  color: var(--ink-primary);
+  border: 1px solid rgba(207, 176, 92, 0.34);
+}
+
+.book-action-secondary:hover {
+  background: #163826;
+  border-color: rgba(230, 203, 122, 0.72);
+  color: var(--mm-gold-bright);
+}
+
+@media (max-width: 1260px) {
+  .book-library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .book-library-grid {
+    grid-template-columns: 1fr;
+  }
+  .book-cover-frame {
+    flex: 0 0 112px;
+  }
+  .books-stat-sep {
+    display: none;
+  }
 }
 
 /* YouTube Videos Grid & Cards */
@@ -1041,7 +1130,6 @@ pre code {
 }
 
 @media (max-width: 860px) {
-  .resources-books-grid,
   .resources-keep-learning {
     grid-template-columns: 1fr;
   }
